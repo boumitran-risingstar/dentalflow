@@ -13,6 +13,9 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
+    // This check is now more specific. It only redirects if loading is finished
+    // and there is no user. This prevents it from interfering with the
+    // explicit redirect that happens during the logout process.
     if (!isUserLoading && !user) {
       router.push('/login');
     }
