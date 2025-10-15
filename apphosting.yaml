@@ -1,14 +1,15 @@
 # Settings to manage and configure a Firebase App Hosting backend.
 # https://firebase.google.com/docs/app-hosting/configure
-runConfig:
+# This is a standard Next.js build configuration.
+build:
+  # The command to build the Next.js app.
+  run:
+    - command: npm run build
+  # The output directory for the built Next.js app.
+  outputDir: .next
+# runConfig specifies how to run the app on the server.
+run:
   # Increase this value if you'd like to automatically spin up
   # more instances in response to increased traffic.
   maxInstances: 1
-# buildConfig specifies the command to run to build the app, and the output directory.
-# This is a standard Next.js build configuration.
-buildConfig:
-  # The command to build the Next.js app.
-  - command: npm run build
-    # The output directory for the built Next.js app.
-    outputDir: .next
 runtime: nodejs20
