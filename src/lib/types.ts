@@ -3,6 +3,7 @@ export interface UserProfile {
     email: string;
     displayName: string;
     displayName_lowercase: string;
+    photoURL?: string;
     phoneNumber: string;
     profession?: string;
     qualification?: string[];

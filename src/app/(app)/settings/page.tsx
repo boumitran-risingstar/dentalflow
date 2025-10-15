@@ -13,15 +13,16 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { User, Palette, Loader2, Building2, Plus, Check } from 'lucide-react';
+import { User, Palette, Loader2, Building2, Plus, Camera } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useTheme } from 'next-themes';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, updateDoc, getDoc, collection, query, where, serverTimestamp, addDoc } from 'firebase/firestore';
+import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useToast } from '@/hooks/use-toast';
 import { updateProfile, updateEmail } from 'firebase/auth';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
@@ -34,6 +35,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { UserProfile } from '@/lib/types';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 
 const businessProfileSchema = z.object({
@@ -71,14 +73,17 @@ export default function SettingsPage() {
   const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [photoURL, setPhotoURL] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [profession, setProfession] = useState('');
   const [qualifications, setQualifications] = useState<string[]>([]);
   const [dciRegistrationNumber, setDciRegistrationNumber] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   
   const [isBusinessDialogOpen, setIsBusinessDialogOpen] = useState(false);
 
@@ -116,10 +121,16 @@ export default function SettingsPage() {
           const data = docSnap.data() as UserProfile;
           setName(data.displayName || '');
           setEmail(data.email || '');
+          setPhotoURL(data.photoURL || user.photoURL || '');
           setPhoneNumber(data.phoneNumber || '');
           setProfession(data.profession || '');
           setQualifications(data.qualification || []);
           setDciRegistrationNumber(data.dciRegistrationNumber || '');
+        } else {
+            // Fallback to auth data if firestore doc doesn't exist yet
+            setName(user.displayName || '');
+            setEmail(user.email || '');
+            setPhotoURL(user.photoURL || '');
         }
       });
     }
@@ -159,6 +170,41 @@ export default function SettingsPage() {
       });
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!user) return;
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+        const storage = getStorage();
+        const filePath = `user-photos/${user.uid}/${file.name}`;
+        const fileRef = storageRef(storage, filePath);
+        
+        const snapshot = await uploadBytes(fileRef, file);
+        const downloadURL = await getDownloadURL(snapshot.ref);
+
+        await updateProfile(user, { photoURL: downloadURL });
+        const userDocRef = doc(firestore, 'users', user.uid);
+        await updateDoc(userDocRef, { photoURL: downloadURL });
+
+        setPhotoURL(downloadURL);
+        toast({
+            title: "Photo Updated",
+            description: "Your profile photo has been successfully updated.",
+        });
+
+    } catch (error: any) {
+         toast({
+            variant: 'destructive',
+            title: 'Upload Failed',
+            description: error.message || 'Could not upload profile photo.',
+        });
+    } finally {
+        setIsUploading(false);
     }
   };
   
@@ -201,8 +247,12 @@ export default function SettingsPage() {
   };
 
 
-  if (!mounted) {
-    return null;
+  if (!mounted || !user) {
+    return (
+        <div className="flex h-full w-full items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+    );
   }
   
   return (
@@ -232,6 +282,36 @@ export default function SettingsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+               <div className="flex items-center gap-6">
+                  <div className="relative">
+                    <Avatar className="h-20 w-20">
+                        <AvatarImage src={photoURL} alt={name} />
+                        <AvatarFallback>{name?.charAt(0).toUpperCase()}</AvatarFallback>
+                    </Avatar>
+                     <Button 
+                        size="icon" 
+                        className="absolute bottom-0 right-0 rounded-full h-7 w-7"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isUploading}
+                    >
+                        {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
+                        <span className="sr-only">Change Photo</span>
+                    </Button>
+                    <Input 
+                        type="file" 
+                        ref={fileInputRef}
+                        className="hidden"
+                        accept="image/png, image/jpeg"
+                        onChange={handleFileChange}
+                        disabled={isUploading}
+                    />
+                  </div>
+                  <div className="grid gap-1">
+                      <h3 className="text-xl font-semibold">{name}</h3>
+                      <p className="text-sm text-muted-foreground">{email}</p>
+                  </div>
+               </div>
+
               <div className="grid gap-2">
                 <Label htmlFor="name">Name</Label>
                 <Input id="name" value={name} onChange={(e) => setName(e.target.value)} disabled={isSaving} />

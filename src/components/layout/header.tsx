@@ -14,14 +14,16 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useAuth, useFirebase } from '@/firebase';
+import { useAuth, useFirebase, useUser } from '@/firebase';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { ToothIcon } from '../icons';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 
 export default function Header() {
   const router = useRouter();
   const auth = useAuth();
   const { setIsLoggingOut } = useFirebase();
+  const { user } = useUser();
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -50,7 +52,12 @@ export default function Header() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="secondary" size="icon" className="rounded-full">
-              <CircleUser className="h-5 w-5" />
+              <Avatar className="h-8 w-8">
+                <AvatarImage src={user?.photoURL || undefined} alt={user?.displayName || 'User'} />
+                <AvatarFallback>
+                  {user?.displayName?.charAt(0).toUpperCase() || <CircleUser className="h-5 w-5" />}
+                </AvatarFallback>
+              </Avatar>
               <span className="sr-only">Toggle user menu</span>
             </Button>
           </DropdownMenuTrigger>
