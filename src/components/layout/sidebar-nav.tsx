@@ -2,8 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Settings, Wrench } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { LayoutDashboard, Settings } from 'lucide-react';
 import {
   SidebarHeader,
   SidebarMenu,
@@ -11,27 +10,13 @@ import {
   SidebarMenuButton,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { ToothIcon } from '../icons';
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@/components/ui/collapsible';
-import { useState } from 'react';
 
 const links = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
 ];
-
-const toolsLinks = [
-    { href: '/tools/xray-analyzer', label: 'X-Ray Analyzer' },
-]
 
 const bottomLinks = [
     { href: '/settings', label: 'Settings', icon: Settings },
@@ -39,7 +24,6 @@ const bottomLinks = [
 
 export default function SidebarNav({ isMobile = false }) {
   const pathname = usePathname();
-  const [isToolsOpen, setIsToolsOpen] = useState(pathname.includes('/tools'));
 
   return (
     <>
@@ -67,31 +51,6 @@ export default function SidebarNav({ isMobile = false }) {
               </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
-           <Collapsible open={isToolsOpen} onOpenChange={setIsToolsOpen}>
-                <SidebarMenuItem>
-                    <CollapsibleTrigger asChild>
-                        <SidebarMenuButton
-                            isActive={pathname.includes('/tools')}
-                            tooltip={{ children: 'AI Tools' }}
-                            className="w-full"
-                        >
-                            <Wrench className="h-4 w-4" />
-                            <span>AI Tools</span>
-                        </SidebarMenuButton>
-                    </CollapsibleTrigger>
-                </SidebarMenuItem>
-                 <CollapsibleContent asChild>
-                    <SidebarMenuSub>
-                        {toolsLinks.map((link) => (
-                            <SidebarMenuItem key={link.href}>
-                                <SidebarMenuSubButton asChild isActive={pathname === link.href}>
-                                    <Link href={link.href}>{link.label}</Link>
-                                </SidebarMenuSubButton>
-                            </SidebarMenuItem>
-                        ))}
-                    </SidebarMenuSub>
-                </CollapsibleContent>
-            </Collapsible>
         </SidebarMenu>
       </SidebarContent>
       <SidebarFooter>
