@@ -11,7 +11,23 @@
         "displayName": { "type": "string", "description": "The user's display name." },
         "displayName_lowercase": { "type": "string", "description": "The user's display name in lowercase for case-insensitive search." },
         "phoneNumber": { "type": "string", "description": "The user's phone number." },
-        "createdAt": { "type": "string", "format": "date-time", "description": "The timestamp when the user profile was created." }
+        "createdAt": { "type": "string", "format": "date-time", "description": "The timestamp when the user profile was created." },
+        "profession": {
+          "type": "string",
+          "description": "The user's profession.",
+          "enum": [
+            "General Dentist",
+            "Oral Surgeon",
+            "Prosthodontist",
+            "Paedodontist",
+            "Orthodontist",
+            "Endodontist",
+            "Periodontist",
+            "Oral Medicine",
+            "Dental Technician",
+            "Other"
+          ]
+        }
       },
       "required": ["uid", "email", "displayName", "displayName_lowercase", "createdAt"]
     },

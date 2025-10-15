@@ -31,6 +31,9 @@ import { z } from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { UserProfile } from '@/lib/types';
+
 
 const businessProfileSchema = z.object({
   businessName: z.string().min(2, { message: "Business name must be at least 2 characters." }),
@@ -45,6 +48,19 @@ const businessProfileSchema = z.object({
 
 type BusinessProfileFormValues = z.infer<typeof businessProfileSchema>;
 
+const professions = [
+    "General Dentist",
+    "Oral Surgeon",
+    "Prosthodontist",
+    "Paedodontist",
+    "Orthodontist",
+    "Endodontist",
+    "Periodontist",
+    "Oral Medicine",
+    "Dental Technician",
+    "Other"
+];
+
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
@@ -56,6 +72,7 @@ export default function SettingsPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [profession, setProfession] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   
   const [isBusinessDialogOpen, setIsBusinessDialogOpen] = useState(false);
@@ -91,10 +108,11 @@ export default function SettingsPage() {
       const userDocRef = doc(firestore, 'users', user.uid);
       getDoc(userDocRef).then((docSnap) => {
         if (docSnap.exists()) {
-          const data = docSnap.data();
+          const data = docSnap.data() as UserProfile;
           setName(data.displayName || '');
           setEmail(data.email || '');
           setPhoneNumber(data.phoneNumber || '');
+          setProfession(data.profession || '');
         }
       });
     }
@@ -110,6 +128,7 @@ export default function SettingsPage() {
         displayName_lowercase: name.toLowerCase(),
         phoneNumber: phoneNumber,
         email: email,
+        profession: profession,
       });
 
       if (user.displayName !== name) {
@@ -207,6 +226,21 @@ export default function SettingsPage() {
                <div className="grid gap-2">
                 <Label htmlFor="phone">Phone Number</Label>
                 <Input id="phone" type="tel" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} disabled={isSaving}/>
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="profession">Profession</Label>
+                <Select value={profession} onValueChange={setProfession} disabled={isSaving}>
+                    <SelectTrigger id="profession">
+                        <SelectValue placeholder="Select your profession" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {professions.map((prof) => (
+                            <SelectItem key={prof} value={prof}>
+                                {prof}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
               </div>
               <Button onClick={handleProfileSave} disabled={isSaving}>
                 {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

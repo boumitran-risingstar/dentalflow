@@ -4,6 +4,7 @@ export interface UserProfile {
     displayName: string;
     displayName_lowercase: string;
     phoneNumber: string;
+    profession?: string;
     createdAt: any; // Firestore serverTimestamp
 }
 
