@@ -13,7 +13,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { User, Palette, Bell, Loader2, Link as LinkIcon, Sparkles, Building2 } from 'lucide-react';
+import { User, Palette, Loader2, Link as LinkIcon, Sparkles, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -126,7 +126,7 @@ export default function SettingsPage() {
     <div className="grid gap-6">
       <CardTitle className="text-3xl">Settings</CardTitle>
       <Tabs defaultValue="user-profile" className="grid gap-6">
-        <TabsList className="grid w-full grid-cols-4 md:w-[600px]">
+        <TabsList className="grid w-full grid-cols-3 md:w-[450px]">
           <TabsTrigger value="user-profile">
             <User className="mr-2 h-4 w-4" />
             User Profile
@@ -138,10 +138,6 @@ export default function SettingsPage() {
           <TabsTrigger value="appearance">
             <Palette className="mr-2 h-4 w-4" />
             Appearance
-          </TabsTrigger>
-          <TabsTrigger value="notifications">
-            <Bell className="mr-2 h-4 w-4" />
-            Notifications
           </TabsTrigger>
         </TabsList>
         <TabsContent value="user-profile" className="grid gap-6">
@@ -212,41 +208,6 @@ export default function SettingsPage() {
                   id="dark-mode"
                   checked={theme === 'dark'}
                   onCheckedChange={(checked) => setTheme(checked ? 'dark' : 'light')}
-                />
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="notifications">
-          <Card>
-            <CardHeader>
-              <CardTitle>Notifications</CardTitle>
-              <CardDescription>
-                Manage how you receive notifications.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between rounded-lg border p-4">
-                <div className="space-y-0.5">
-                  <Label htmlFor="email-notifications" className="text-base">Email Notifications</Label>
-                  <p className="text-sm text-muted-foreground">
-                    Receive an email for appointment reminders and updates.
-                  </p>
-                </div>
-                <Switch
-                  id="email-notifications"
-                  defaultChecked
-                />
-              </div>
-               <div className="flex items-center justify-between rounded-lg border p-4">
-                <div className="space-y-0.5">
-                  <Label htmlFor="sms-notifications" className="text-base">SMS Notifications</Label>
-                  <p className="text-sm text-muted-foreground">
-                    Receive a text message for last-minute changes.
-                  </p>
-                </div>
-                <Switch
-                  id="sms-notifications"
                 />
               </div>
             </CardContent>
