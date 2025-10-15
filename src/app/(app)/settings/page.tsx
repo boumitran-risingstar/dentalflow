@@ -18,8 +18,21 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { useTheme } from 'next-themes';
+import { useEffect, useState } from 'react';
 
 export default function SettingsPage() {
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return null;
+  }
+  
   return (
     <div className="grid gap-6">
       <CardTitle className="text-3xl">Settings</CardTitle>
@@ -77,6 +90,8 @@ export default function SettingsPage() {
                 </div>
                 <Switch
                   id="dark-mode"
+                  checked={theme === 'dark'}
+                  onCheckedChange={(checked) => setTheme(checked ? 'dark' : 'light')}
                 />
               </div>
             </CardContent>
