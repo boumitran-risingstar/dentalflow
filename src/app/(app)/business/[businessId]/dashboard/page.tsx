@@ -6,7 +6,7 @@ import { doc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import { Box, Calendar, IndianRupee, Loader2, PlusCircle, Tag, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/componentsui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 // Placeholder data
 const placeholderProducts = [
