@@ -4,13 +4,13 @@ import { firebaseConfig } from '@/firebase/config';
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth, Auth } from 'firebase/auth';
 import { getFirestore, Firestore } from 'firebase/firestore';
-import { getStorage, Storage } from 'firebase/storage';
+import { getStorage, FirebaseStorage } from 'firebase/storage';
 
 interface FirebaseServices {
   firebaseApp: FirebaseApp;
   auth: Auth;
   firestore: Firestore;
-  storage: Storage;
+  storage: FirebaseStorage;
 }
 
 // IMPORTANT: DO NOT MODIFY THIS FUNCTION
