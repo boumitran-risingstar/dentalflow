@@ -5,7 +5,7 @@ export interface UserProfile {
     displayName_lowercase: string;
     phoneNumber: string;
     profession?: string;
-    qualification?: string;
+    qualification?: string[];
     dciRegistrationNumber?: string;
     createdAt: any; // Firestore serverTimestamp
 }

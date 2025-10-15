@@ -13,7 +13,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { User, Palette, Loader2, Building2, Plus } from 'lucide-react';
+import { User, Palette, Loader2, Building2, Plus, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,6 +33,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { UserProfile } from '@/lib/types';
+import { Checkbox } from '@/components/ui/checkbox';
 
 
 const businessProfileSchema = z.object({
@@ -61,6 +62,8 @@ const professions = [
     "Other"
 ];
 
+const qualificationsOptions = ["BDS", "MDS", "PhD"];
+
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
@@ -73,7 +76,7 @@ export default function SettingsPage() {
   const [email, setEmail] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [profession, setProfession] = useState('');
-  const [qualification, setQualification] = useState('');
+  const [qualifications, setQualifications] = useState<string[]>([]);
   const [dciRegistrationNumber, setDciRegistrationNumber] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   
@@ -115,7 +118,7 @@ export default function SettingsPage() {
           setEmail(data.email || '');
           setPhoneNumber(data.phoneNumber || '');
           setProfession(data.profession || '');
-          setQualification(data.qualification || '');
+          setQualifications(data.qualification || []);
           setDciRegistrationNumber(data.dciRegistrationNumber || '');
         }
       });
@@ -133,7 +136,7 @@ export default function SettingsPage() {
         phoneNumber: phoneNumber,
         email: email,
         profession: profession,
-        qualification: qualification,
+        qualification: qualifications,
         dciRegistrationNumber: dciRegistrationNumber,
       });
 
@@ -187,6 +190,14 @@ export default function SettingsPage() {
             description: error.message || 'Could not create business profile.',
         });
     }
+  };
+
+  const handleQualificationChange = (qualification: string) => {
+    setQualifications(prev => 
+        prev.includes(qualification) 
+            ? prev.filter(q => q !== qualification) 
+            : [...prev, qualification]
+    );
   };
 
 
@@ -259,8 +270,25 @@ export default function SettingsPage() {
                 </Select>
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="qualification">Qualification</Label>
-                <Input id="qualification" value={qualification} onChange={(e) => setQualification(e.target.value)} disabled={isSaving} />
+                <Label>Qualification</Label>
+                 <div className="flex flex-wrap gap-4">
+                    {qualificationsOptions.map((qual) => (
+                        <div key={qual} className="flex items-center space-x-2">
+                            <Checkbox
+                                id={`qual-${qual}`}
+                                checked={qualifications.includes(qual)}
+                                onCheckedChange={() => handleQualificationChange(qual)}
+                                disabled={isSaving}
+                            />
+                            <label
+                                htmlFor={`qual-${qual}`}
+                                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                            >
+                                {qual}
+                            </label>
+                        </div>
+                    ))}
+                </div>
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="dci-number">DCI Registration Number</Label>

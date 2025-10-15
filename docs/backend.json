@@ -28,7 +28,11 @@
             "Other"
           ]
         },
-        "qualification": { "type": "string", "description": "The user's educational qualification." },
+        "qualification": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "The user's educational qualifications."
+        },
         "dciRegistrationNumber": { "type": "string", "description": "The user's DCI registration number." }
       },
       "required": ["uid", "email", "displayName", "displayName_lowercase", "createdAt"]
