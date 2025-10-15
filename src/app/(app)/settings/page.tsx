@@ -13,7 +13,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { User, Palette, Bell, Loader2, Link as LinkIcon, Sparkles } from 'lucide-react';
+import { User, Palette, Bell, Loader2, Link as LinkIcon, Sparkles, Settings as SettingsIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -125,11 +125,11 @@ export default function SettingsPage() {
   return (
     <div className="grid gap-6">
       <CardTitle className="text-3xl">Settings</CardTitle>
-      <Tabs defaultValue="profile" className="grid gap-6">
+      <Tabs defaultValue="general" className="grid gap-6">
         <TabsList className="grid w-full grid-cols-3 md:w-[400px]">
-          <TabsTrigger value="profile">
-            <User className="mr-2 h-4 w-4" />
-            Profile
+          <TabsTrigger value="general">
+            <SettingsIcon className="mr-2 h-4 w-4" />
+            General
           </TabsTrigger>
           <TabsTrigger value="appearance">
             <Palette className="mr-2 h-4 w-4" />
@@ -140,7 +140,7 @@ export default function SettingsPage() {
             Notifications
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="profile" className="grid gap-6">
+        <TabsContent value="general" className="grid gap-6">
           <Card>
             <CardHeader>
               <CardTitle>Google Business Profile</CardTitle>
@@ -161,7 +161,7 @@ export default function SettingsPage() {
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>Profile</CardTitle>
+              <CardTitle>Your Profile</CardTitle>
               <CardDescription>
                 Update your personal information.
               </CardDescription>
