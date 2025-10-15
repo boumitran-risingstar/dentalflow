@@ -103,13 +103,14 @@ export default function BusinessDashboard() {
     const isCreatingProduct = productForm.formState.isSubmitting;
 
     const handleAddCustomer = async (values: CustomerFormValues) => {
-        if (!firestore) return;
+        if (!firestore || !user) return;
 
         try {
             await addDoc(collection(firestore, `businesses/${businessId}/customers`), {
                 ...values,
                 businessId: businessId,
                 createdAt: serverTimestamp(),
+                createdBy: user.uid,
             });
             toast({
                 title: 'Customer Added',

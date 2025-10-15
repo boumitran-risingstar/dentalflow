@@ -86,9 +86,10 @@
         "email": { "type": "string", "format": "email", "description": "The customer's email address." },
         "phoneNumber": { "type": "string", "description": "The customer's phone number." },
         "userId": { "type": "string", "description": "The optional UID of the customer if they are a registered user of the app." },
-        "createdAt": { "type": "string", "format": "date-time", "description": "The timestamp when the customer was added." }
+        "createdAt": { "type": "string", "format": "date-time", "description": "The timestamp when the customer was added." },
+        "createdBy": { "type": "string", "description": "The UID of the user who created the customer record." }
       },
-      "required": ["businessId", "name", "createdAt"]
+      "required": ["businessId", "name", "createdAt", "createdBy"]
     }
   },
   "auth": {

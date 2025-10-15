@@ -20,6 +20,7 @@ export interface Customer {
     phoneNumber?: string;
     userId?: string; // UID if they are an app user
     createdAt: any; // Firestore serverTimestamp
+    createdBy: string;
 }
 
 export interface ProductOrService {
