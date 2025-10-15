@@ -27,8 +27,11 @@ export function GoogleMapsSearch({ onPlaceSelected }: GoogleMapsSearchProps) {
   }
 
   return (
-    <APIProvider apiKey={apiKey}>
-      <PlacesAutocomplete onPlaceSelected={onPlaceSelected} />
+    <APIProvider apiKey={apiKey} libraries={['places']}>
+        <div style={{ visibility: 'hidden', height: 0 }}>
+            <Map />
+        </div>
+        <PlacesAutocomplete onPlaceSelected={onPlaceSelected} />
     </APIProvider>
   );
 }
@@ -41,16 +44,16 @@ function PlacesAutocomplete({ onPlaceSelected }: GoogleMapsSearchProps) {
     const [isLoading, setIsLoading] = useState(false);
     
     const placesLibrary = useMapsLibrary('places');
+    const map = useMap();
     const [placesService, setPlacesService] = useState<google.maps.places.PlacesService | null>(null);
     const [autocompleteService, setAutocompleteService] = useState<google.maps.places.AutocompleteService | null>(null);
-    const map = useMap();
 
     useEffect(() => {
-        if (placesLibrary && map) {
+        if (placesLibrary && map && !autocompleteService) {
             setAutocompleteService(new placesLibrary.AutocompleteService());
             setPlacesService(new placesLibrary.PlacesService(map));
         }
-    }, [placesLibrary, map]);
+    }, [placesLibrary, map, autocompleteService]);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
@@ -95,7 +98,7 @@ function PlacesAutocomplete({ onPlaceSelected }: GoogleMapsSearchProps) {
                     onChange={handleInputChange}
                     placeholder="Search for a business on Google Maps..."
                     className="pl-8"
-                    disabled={isLoading}
+                    disabled={isLoading || !autocompleteService}
                 />
                  {isLoading && <Loader2 className="absolute right-2.5 top-2.5 h-4 w-4 animate-spin" />}
             </div>
@@ -118,4 +121,3 @@ function PlacesAutocomplete({ onPlaceSelected }: GoogleMapsSearchProps) {
         </div>
     );
 }
-
