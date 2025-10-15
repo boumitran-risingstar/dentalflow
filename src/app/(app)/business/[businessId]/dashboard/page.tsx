@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
-import { Box, Calendar, DollarSign, Loader2, PlusCircle, Tag } from "lucide-react";
+import { Box, Calendar, IndianRupee, Loader2, PlusCircle, Tag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
@@ -75,7 +75,7 @@ export default function BusinessDashboard({ params }: { params: { businessId: st
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2 text-sm">
-                                    <DollarSign className="h-4 w-4 text-muted-foreground" />
+                                    <IndianRupee className="h-4 w-4 text-muted-foreground" />
                                     <span>{item.price.toFixed(2)}</span>
                                 </div>
                              </div>
