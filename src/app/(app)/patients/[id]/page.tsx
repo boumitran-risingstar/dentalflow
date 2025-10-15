@@ -117,7 +117,7 @@ export default function PatientDetailPage({ params }: { params: { id: string } }
                       <TableCell className="font-medium">{plan.procedure}</TableCell>
                       <TableCell><Badge variant={getStatusVariant(plan.status)}>{plan.status}</Badge></TableCell>
                       <TableCell>{plan.timeline}</TableCell>
-                      <TableCell className="text-right">${plan.cost.toFixed(2)}</TableCell>
+                      <TableCell className="text-right">₹{plan.cost.toFixed(2)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -175,7 +175,7 @@ export default function PatientDetailPage({ params }: { params: { id: string } }
                       <TableCell className="font-medium">{inv.id}</TableCell>
                       <TableCell>{format(new Date(inv.date), 'PPP')}</TableCell>
                       <TableCell><Badge variant={getStatusVariant(inv.status)}>{inv.status}</Badge></TableCell>
-                      <TableCell className="text-right">${inv.amount.toFixed(2)}</TableCell>
+                      <TableCell className="text-right">₹{inv.amount.toFixed(2)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

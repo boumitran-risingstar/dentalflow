@@ -44,7 +44,7 @@ export default function RevenueChart() {
           tickFormatter={(value) => value.slice(0, 3)}
         />
         <YAxis
-          tickFormatter={(value) => `$${value / 1000}k`}
+          tickFormatter={(value) => `₹${value / 1000}k`}
         />
         <ChartTooltip content={<ChartTooltipContent />} />
         <Bar dataKey="revenue" fill="var(--color-revenue)" radius={4} />
