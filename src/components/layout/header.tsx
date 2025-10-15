@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CircleUser, Menu, Search } from 'lucide-react';
 import { signOut } from 'firebase/auth';
-import { FormEvent, useState } from 'react';
+import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -15,7 +15,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
 import { useAuth, useFirebase } from '@/firebase';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 
@@ -23,7 +22,6 @@ export default function Header() {
   const router = useRouter();
   const auth = useAuth();
   const { setIsLoggingOut } = useFirebase();
-  const [searchQuery, setSearchQuery] = useState('');
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -37,13 +35,6 @@ export default function Header() {
     }
   };
 
-  const handleSearch = (e: FormEvent) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
-    }
-  };
-
   return (
     <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6 sticky top-0 z-10">
       <SidebarTrigger />
@@ -53,16 +44,6 @@ export default function Header() {
       </div>
 
       <div className="flex items-center gap-4">
-        <form onSubmit={handleSearch} className="relative flex-1 md:grow-0">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            type="search"
-            placeholder="Search by name or phone..."
-            className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </form>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="secondary" size="icon" className="rounded-full">
