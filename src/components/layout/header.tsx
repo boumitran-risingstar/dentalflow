@@ -1,5 +1,9 @@
+'use client';
+
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { CircleUser, Menu, Search } from 'lucide-react';
+import { getAuth, signOut } from 'firebase/auth';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -14,8 +18,22 @@ import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import SidebarNav from './sidebar-nav';
 import { ToothIcon } from '../icons';
+import { useFirebaseApp } from '@/firebase';
 
 export default function Header() {
+  const router = useRouter();
+  const app = useFirebaseApp();
+  const auth = getAuth(app);
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      router.push('/');
+    } catch (error) {
+      console.error('Error signing out: ', error);
+    }
+  };
+
   return (
     <header className="flex h-14 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6 sticky top-0 z-10">
       <Sheet>
@@ -58,7 +76,7 @@ export default function Header() {
             </DropdownMenuItem>
             <DropdownMenuItem>Support</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>Logout</DropdownMenuItem>
+            <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
