@@ -129,7 +129,7 @@ export default function SettingsPage() {
         <TabsList className="grid w-full grid-cols-3 md:w-[400px]">
           <TabsTrigger value="profile">
             <User className="mr-2 h-4 w-4" />
-            Profile
+            User Profile
           </TabsTrigger>
           <TabsTrigger value="appearance">
             <Palette className="mr-2 h-4 w-4" />
@@ -161,7 +161,7 @@ export default function SettingsPage() {
           </Card>
           <Card>
             <CardHeader>
-              <CardTitle>Your Profile</CardTitle>
+              <CardTitle>User Profile</CardTitle>
               <CardDescription>
                 Update your personal information.
               </CardDescription>
