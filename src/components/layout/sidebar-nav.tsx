@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Settings } from 'lucide-react';
+import { LayoutDashboard, Settings, Calendar } from 'lucide-react';
 import {
   SidebarHeader,
   SidebarMenu,
@@ -16,6 +16,7 @@ import { ToothIcon } from '../icons';
 
 const links = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/appointments', label: 'Appointments', icon: Calendar },
 ];
 
 const bottomLinks = [
@@ -41,7 +42,7 @@ export default function SidebarNav({ isMobile = false }) {
             <SidebarMenuItem key={link.href}>
               <SidebarMenuButton
                 asChild
-                isActive={pathname === link.href}
+                isActive={pathname.startsWith(link.href)}
                 tooltip={{ children: link.label }}
               >
                 <Link href={link.href}>

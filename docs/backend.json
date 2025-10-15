@@ -34,6 +34,34 @@
         "createdAt": { "type": "string", "format": "date-time", "description": "The timestamp when the business profile was created." }
       },
       "required": ["userId", "name", "category", "createdAt"]
+    },
+    "ProductOrService": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Product or Service",
+      "type": "object",
+      "description": "Represents a product or service offered by a business.",
+      "properties": {
+        "businessId": { "type": "string", "description": "The ID of the business offering this item." },
+        "name": { "type": "string", "description": "The name of the product or service." },
+        "description": { "type": "string", "description": "A description of the product or service." },
+        "price": { "type": "number", "description": "The price of the product or service." },
+        "type": { "type": "string", "enum": ["Product", "Service"], "description": "The type of the item."}
+      },
+      "required": ["businessId", "name", "price", "type"]
+    },
+    "Appointment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Appointment",
+      "type": "object",
+      "description": "Represents an appointment scheduled at a business.",
+      "properties": {
+        "businessId": { "type": "string", "description": "The ID of the business where the appointment is scheduled." },
+        "patientName": { "type": "string", "description": "The name of the patient." },
+        "dateTime": { "type": "string", "format": "date-time", "description": "The date and time of the appointment." },
+        "service": { "type": "string", "description": "The service scheduled for the appointment." },
+        "status": { "type": "string", "enum": ["Scheduled", "Completed", "Cancelled"], "description": "The status of the appointment."}
+      },
+      "required": ["businessId", "patientName", "dateTime", "service", "status"]
     }
   },
   "auth": {
@@ -61,6 +89,26 @@
                 "$ref": "#/backend/entities/BusinessProfile"
             },
             "description": "Stores business profile information. Authorization is enforced by requiring a matching user ID for writes."
+        }
+      },
+       {
+        "path": "/businesses/{businessId}/products/{productId}",
+        "definition": {
+          "entityName": "ProductOrService",
+          "schema": {
+            "$ref": "#/backend/entities/ProductOrService"
+          },
+          "description": "Stores products and services for a specific business."
+        }
+      },
+      {
+        "path": "/businesses/{businessId}/appointments/{appointmentId}",
+        "definition": {
+          "entityName": "Appointment",
+          "schema": {
+            "$ref": "#/backend/entities/Appointment"
+          },
+          "description": "Stores appointments for a specific business."
         }
       }
     ],

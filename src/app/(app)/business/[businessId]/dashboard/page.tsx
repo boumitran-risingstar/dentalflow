@@ -4,7 +4,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
-import { Loader2 } from "lucide-react";
+import { Box, Calendar, DollarSign, Loader2, PlusCircle, Tag } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+
+// Placeholder data
+const placeholderProducts = [
+    { name: 'Teeth Whitening Kit', type: 'Product', price: 75.00 },
+    { name: 'Routine Check-up', type: 'Service', price: 150.00 },
+    { name: 'Dental X-Ray', type: 'Service', price: 100.00 },
+];
+
+const placeholderAppointments = [
+    { patientName: 'John Doe', time: '10:00 AM', service: 'Routine Check-up' },
+    { patientName: 'Jane Smith', time: '11:30 AM', service: 'Teeth Whitening' },
+    { patientName: 'Mike Johnson', time: '2:00 PM', service: 'Consultation' },
+];
 
 export default function BusinessDashboard({ params }: { params: { businessId: string } }) {
     const firestore = useFirestore();
@@ -32,13 +47,73 @@ export default function BusinessDashboard({ params }: { params: { businessId: st
             <CardHeader>
                 <CardTitle>Welcome to {business.name}'s Dashboard</CardTitle>
                 <CardDescription>
-                    Business ID: {params.businessId}
+                    Here's an overview of your business activity.
                 </CardDescription>
             </CardHeader>
-            <CardContent>
-                <p>This is the dashboard for your business. You can add business-specific components and data here.</p>
-            </CardContent>
         </Card>
+        
+        <div className="grid md:grid-cols-2 gap-6">
+            <Card>
+                <CardHeader className="flex flex-row items-center justify-between">
+                    <CardTitle>Products & Services</CardTitle>
+                    <Button variant="outline" size="sm">
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Add New
+                    </Button>
+                </CardHeader>
+                <CardContent>
+                    <div className="space-y-4">
+                        {placeholderProducts.map((item, index) => (
+                             <div key={index} className="flex items-center justify-between">
+                                <div className="flex items-center gap-4">
+                                    <div className={`p-2 rounded-md ${item.type === 'Service' ? 'bg-blue-100 dark:bg-blue-900/50' : 'bg-green-100 dark:bg-green-900/50'}`}>
+                                        {item.type === 'Service' ? <Tag className="h-5 w-5 text-blue-600 dark:text-blue-300" /> : <Box className="h-5 w-5 text-green-600 dark:text-green-300" />}
+                                    </div>
+                                    <div>
+                                        <p className="font-medium">{item.name}</p>
+                                        <p className="text-sm text-muted-foreground">{item.type}</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-2 text-sm">
+                                    <DollarSign className="h-4 w-4 text-muted-foreground" />
+                                    <span>{item.price.toFixed(2)}</span>
+                                </div>
+                             </div>
+                        ))}
+                    </div>
+                </CardContent>
+            </Card>
+             <Card>
+                <CardHeader className="flex flex-row items-center justify-between">
+                    <CardTitle>Upcoming Appointments</CardTitle>
+                    <Button variant="outline" size="sm">
+                         <PlusCircle className="mr-2 h-4 w-4" />
+                        Add New
+                    </Button>
+                </CardHeader>
+                <CardContent>
+                   <div className="space-y-4">
+                        {placeholderAppointments.map((appt, index) => (
+                             <div key={index} className="flex items-center justify-between">
+                                <div className="flex items-center gap-4">
+                                   <Avatar>
+                                        <AvatarFallback>{appt.patientName.charAt(0)}</AvatarFallback>
+                                   </Avatar>
+                                    <div>
+                                        <p className="font-medium">{appt.patientName}</p>
+                                        <p className="text-sm text-muted-foreground">{appt.service}</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                    <Calendar className="h-4 w-4" />
+                                    <span>{appt.time}</span>
+                                </div>
+                             </div>
+                        ))}
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
     </div>
   );
 }
