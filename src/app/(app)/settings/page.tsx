@@ -29,9 +29,11 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 
 const businessProfileSchema = z.object({
   businessName: z.string().min(2, { message: "Business name must be at least 2 characters." }),
+  businessCategory: z.enum(["Dental Clinic", "Dental Lab"], { required_error: "You must select a business category."}),
   businessAddress1: z.string().min(1, { message: "Address is required." }),
   businessAddress2: z.string().optional(),
   businessCity: z.string().min(1, { message: "City is required." }),
@@ -142,6 +144,7 @@ export default function SettingsPage() {
             address: fullAddress,
             phoneNumber: values.businessPhone,
             email: values.businessEmail,
+            category: values.businessCategory,
             createdAt: serverTimestamp(),
         });
         toast({
@@ -266,6 +269,40 @@ export default function SettingsPage() {
                           <FormLabel>Business Name</FormLabel>
                           <FormControl>
                             <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                     <FormField
+                      control={form.control}
+                      name="businessCategory"
+                      render={({ field }) => (
+                        <FormItem className="space-y-3">
+                          <FormLabel>Business Category</FormLabel>
+                          <FormControl>
+                            <RadioGroup
+                              onValueChange={field.onChange}
+                              defaultValue={field.value}
+                              className="flex flex-col space-y-1"
+                            >
+                              <FormItem className="flex items-center space-x-3 space-y-0">
+                                <FormControl>
+                                  <RadioGroupItem value="Dental Clinic" />
+                                </FormControl>
+                                <FormLabel className="font-normal">
+                                  Dental Clinic
+                                </FormLabel>
+                              </FormItem>
+                              <FormItem className="flex items-center space-x-3 space-y-0">
+                                <FormControl>
+                                  <RadioGroupItem value="Dental Lab" />
+                                </FormControl>
+                                <FormLabel className="font-normal">
+                                  Dental Lab
+                                </FormLabel>
+                              </FormItem>
+                            </RadioGroup>
                           </FormControl>
                           <FormMessage />
                         </FormItem>
