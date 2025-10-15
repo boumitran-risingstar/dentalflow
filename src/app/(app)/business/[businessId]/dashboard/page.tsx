@@ -483,7 +483,7 @@ export default function BusinessDashboard() {
                                         </div>
                                     </div>
                                     <div className="font-semibold text-right">
-                                        ₹{item.price.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
+                                        {item.price.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
                                     </div>
                                 </div>
                             ))
