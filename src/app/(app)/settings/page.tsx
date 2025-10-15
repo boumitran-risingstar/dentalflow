@@ -23,7 +23,7 @@ import { useEffect, useState, useTransition } from 'react';
 import { useUser, useFirestore } from '@/firebase';
 import { doc, updateDoc, getDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { updateProfile } from 'firebase/auth';
+import { updateProfile, updateEmail } from 'firebase/auth';
 import { importGoogleBusinessProfile } from '@/ai/flows/import-google-business-profile';
 
 export default function SettingsPage() {
@@ -65,11 +65,15 @@ export default function SettingsPage() {
         displayName: name,
         displayName_lowercase: name.toLowerCase(),
         phoneNumber: phoneNumber,
+        email: email,
       });
 
       // Update Auth profile
       if (user.displayName !== name) {
         await updateProfile(user, { displayName: name });
+      }
+      if (user.email !== email) {
+        await updateEmail(user, email);
       }
 
       toast({
@@ -104,10 +108,12 @@ export default function SettingsPage() {
             
             const newName = result.name || name;
             const newPhoneNumber = result.phoneNumber || phoneNumber;
+            const newEmail = result.email || email;
 
             // Update state to reflect in UI
             setName(newName);
             setPhoneNumber(newPhoneNumber);
+            setEmail(newEmail);
 
             // Save to database
             const userDocRef = doc(firestore, 'users', user.uid);
@@ -115,11 +121,15 @@ export default function SettingsPage() {
               displayName: newName,
               displayName_lowercase: newName.toLowerCase(),
               phoneNumber: newPhoneNumber,
+              email: newEmail,
             });
 
-            // Update auth profile if name changed
+            // Update auth profile if name or email changed
              if (user.displayName !== newName) {
                 await updateProfile(user, { displayName: newName });
+            }
+             if (user.email !== newEmail) {
+                await updateEmail(user, newEmail);
             }
 
             toast({
@@ -174,7 +184,7 @@ export default function SettingsPage() {
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" value={email} disabled />
+                <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={isSaving} />
               </div>
                <div className="grid gap-2">
                 <Label htmlFor="phone">Phone Number</Label>
@@ -192,7 +202,7 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle>Google Business Profile</CardTitle>
               <CardDescription>
-                Import your business name and phone number from your Google Business Profile.
+                Import your business name, email and phone number from your Google Business Profile.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">

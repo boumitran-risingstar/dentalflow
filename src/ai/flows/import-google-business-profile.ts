@@ -8,7 +8,7 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
+import { z } from 'zod';
 import { JSDOM } from 'jsdom';
 
 const ImportGoogleBusinessProfileInputSchema = z.object({
@@ -17,8 +17,9 @@ const ImportGoogleBusinessProfileInputSchema = z.object({
 export type ImportGoogleBusinessProfileInput = z.infer<typeof ImportGoogleBusinessProfileInputSchema>;
 
 const ImportGoogleBusinessProfileOutputSchema = z.object({
-  name: z.string().describe('The name of the business.'),
-  phoneNumber: z.string().describe('The phone number of the business.'),
+  name: z.string().optional().describe('The name of the business.'),
+  phoneNumber: z.string().optional().describe('The phone number of the business.'),
+  email: z.string().email().optional().describe('The email address of the business.'),
 });
 export type ImportGoogleBusinessProfileOutput = z.infer<typeof ImportGoogleBusinessProfileOutputSchema>;
 
@@ -57,7 +58,7 @@ const importGoogleBusinessProfilePrompt = ai.definePrompt({
     
     A user has provided a URL to their Google Business Profile. Your task is to:
     1. Use the 'fetchUrlContent' tool to get the text content of the page.
-    2. From the content, extract the business name and phone number.
+    2. From the content, extract the business name, phone number, and email address.
     3. Return the extracted information in the specified format.
 
     URL to process: {{{url}}}
