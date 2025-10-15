@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CircleUser, Menu, Search } from 'lucide-react';
-import { getAuth, signOut } from 'firebase/auth';
+import { signOut } from 'firebase/auth';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -17,13 +17,11 @@ import {
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import SidebarNav from './sidebar-nav';
-import { ToothIcon } from '../icons';
-import { useFirebaseApp } from '@/firebase';
+import { useAuth } from '@/firebase';
 
 export default function Header() {
   const router = useRouter();
-  const app = useFirebaseApp();
-  const auth = getAuth(app);
+  const auth = useAuth();
 
   const handleLogout = async () => {
     try {
