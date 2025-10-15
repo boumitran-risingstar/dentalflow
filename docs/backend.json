@@ -45,9 +45,11 @@
         "name": { "type": "string", "description": "The name of the product or service." },
         "description": { "type": "string", "description": "A description of the product or service." },
         "price": { "type": "number", "description": "The price of the product or service." },
-        "type": { "type": "string", "enum": ["Product", "Service"], "description": "The type of the item."}
+        "type": { "type": "string", "enum": ["Product", "Service"], "description": "The type of the item."},
+        "createdAt": { "type": "string", "format": "date-time", "description": "The timestamp when the product or service was created." },
+        "createdBy": { "type": "string", "description": "The UID of the user who created the product or service record." }
       },
-      "required": ["businessId", "name", "price", "type"]
+      "required": ["businessId", "name", "price", "type", "createdAt", "createdBy"]
     },
     "Appointment": {
       "$schema": "http://json-schema.org/draft-07/schema#",

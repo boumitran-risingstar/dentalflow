@@ -128,13 +128,14 @@ export default function BusinessDashboard() {
     };
     
     const handleAddProduct = async (values: ProductFormValues) => {
-        if (!firestore) return;
+        if (!firestore || !user) return;
 
         try {
             await addDoc(collection(firestore, `businesses/${businessId}/products`), {
                 ...values,
                 businessId: businessId,
                 createdAt: serverTimestamp(),
+                createdBy: user.uid,
             });
             toast({
                 title: 'Item Added',

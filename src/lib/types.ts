@@ -30,6 +30,7 @@ export interface ProductOrService {
     price: number;
     type: 'Product' | 'Service';
     createdAt: any; // Firestore serverTimestamp
+    createdBy: string;
 }
 
     
