@@ -5,3 +5,10 @@ runConfig:
   # Increase this value if you'd like to automatically spin up
   # more instances in response to increased traffic.
   maxInstances: 1
+# buildConfig specifies the command to run to build the app, and the output directory.
+# This is a standard Next.js build configuration.
+buildConfig:
+  # The command to build the Next.js app.
+  - command: npm run build
+    # The output directory for the built Next.js app.
+    outputDir: .next
