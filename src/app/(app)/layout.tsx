@@ -20,12 +20,30 @@ function AppLayoutContent({ children }: { children: React.ReactNode }) {
     }
   }, [user, isUserLoading, isLoggingOut, router]);
 
-  if (isUserLoading || !user) {
+  if (isUserLoading || (!user && !isLoggingOut)) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />
       </div>
     );
+  }
+
+  // If we are logging out and there's no user, we don't want to render the app layout,
+  // because it will immediately get unmounted. A loading spinner is better UX.
+  // Once the router.push('/') from the header completes, this component will unmount.
+  if (isLoggingOut && !user) {
+    return (
+      <div className="flex h-screen w-full items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+
+  if (!user) {
+    // This case should theoretically not be hit if the useEffect logic is correct,
+    // but it's a safe fallback to prevent rendering the layout for an unauthenticated user.
+    return null;
   }
 
   return (
