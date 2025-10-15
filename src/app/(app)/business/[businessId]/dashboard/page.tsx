@@ -16,15 +16,8 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useParams } from "next/navigation";
-
-
-// Placeholder data
-const placeholderProducts = [
-    { name: 'Teeth Whitening Kit', type: 'Product', price: 4999 },
-    { name: 'Routine Check-up & Cleaning', type: 'Service', price: 1500 },
-    { name: 'Dental X-Ray', type: 'Service', price: 800 },
-    { name: 'Electric Toothbrush', type: 'Product', price: 2500 },
-];
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Textarea } from "@/components/ui/textarea";
 
 const placeholderAppointments = [
     { patientName: 'John Doe', time: '10:00 AM', service: 'Routine Check-up' },
@@ -47,6 +40,15 @@ const customerFormSchema = z.object({
 
 type CustomerFormValues = z.infer<typeof customerFormSchema>;
 
+const productFormSchema = z.object({
+    name: z.string().min(2, { message: "Item name must be at least 2 characters." }),
+    description: z.string().optional(),
+    price: z.coerce.number().positive({ message: "Price must be a positive number." }),
+    type: z.enum(["Product", "Service"], { required_error: "You must select an item type."}),
+});
+
+type ProductFormValues = z.infer<typeof productFormSchema>;
+
 
 export default function BusinessDashboard() {
     const params = useParams();
@@ -55,6 +57,7 @@ export default function BusinessDashboard() {
     const firestore = useFirestore();
     const { toast } = useToast();
     const [isCustomerDialogOpen, setIsCustomerDialogOpen] = useState(false);
+    const [isProductDialogOpen, setIsProductDialogOpen] = useState(false);
 
     const businessRef = useMemoFirebase(
         () => (firestore ? doc(firestore, 'businesses', businessId) : null),
@@ -68,9 +71,15 @@ export default function BusinessDashboard() {
     );
     const { data: customers, isLoading: isLoadingCustomers } = useCollection(customersQuery);
     
+    const productsQuery = useMemoFirebase(
+        () => (firestore ? query(collection(firestore, `businesses/${businessId}/products`)) : null),
+        [firestore, businessId]
+    );
+    const { data: products, isLoading: isLoadingProducts } = useCollection(productsQuery);
+    
     const isOwner = user && business && user.uid === business.userId;
 
-    const form = useForm<CustomerFormValues>({
+    const customerForm = useForm<CustomerFormValues>({
         resolver: zodResolver(customerFormSchema),
         defaultValues: {
             name: '',
@@ -79,7 +88,17 @@ export default function BusinessDashboard() {
         },
     });
 
-    const isCreatingCustomer = form.formState.isSubmitting;
+    const productForm = useForm<ProductFormValues>({
+        resolver: zodResolver(productFormSchema),
+        defaultValues: {
+            name: '',
+            description: '',
+            price: 0,
+        },
+    });
+
+    const isCreatingCustomer = customerForm.formState.isSubmitting;
+    const isCreatingProduct = productForm.formState.isSubmitting;
 
     const handleAddCustomer = async (values: CustomerFormValues) => {
         if (!firestore) return;
@@ -94,13 +113,37 @@ export default function BusinessDashboard() {
                 title: 'Customer Added',
                 description: `${values.name} has been added to your customer list.`,
             });
-            form.reset();
+            customerForm.reset();
             setIsCustomerDialogOpen(false);
         } catch (error: any) {
             toast({
                 variant: 'destructive',
                 title: 'Error Adding Customer',
                 description: error.message || 'Could not add customer.',
+            });
+        }
+    };
+    
+    const handleAddProduct = async (values: ProductFormValues) => {
+        if (!firestore) return;
+
+        try {
+            await addDoc(collection(firestore, `businesses/${businessId}/products`), {
+                ...values,
+                businessId: businessId,
+                createdAt: serverTimestamp(),
+            });
+            toast({
+                title: 'Item Added',
+                description: `${values.name} has been added to your offerings.`,
+            });
+            productForm.reset();
+            setIsProductDialogOpen(false);
+        } catch (error: any) {
+            toast({
+                variant: 'destructive',
+                title: 'Error Adding Item',
+                description: error.message || 'Could not add item.',
             });
         }
     };
@@ -182,10 +225,10 @@ export default function BusinessDashboard() {
                                     Enter the details of the new customer. You can link an existing app user later.
                                 </DialogDescription>
                             </DialogHeader>
-                             <Form {...form}>
-                                <form onSubmit={form.handleSubmit(handleAddCustomer)} className="grid gap-4">
+                             <Form {...customerForm}>
+                                <form onSubmit={customerForm.handleSubmit(handleAddCustomer)} className="grid gap-4">
                                     <FormField
-                                        control={form.control}
+                                        control={customerForm.control}
                                         name="name"
                                         render={({ field }) => (
                                             <FormItem>
@@ -198,7 +241,7 @@ export default function BusinessDashboard() {
                                         )}
                                     />
                                     <FormField
-                                        control={form.control}
+                                        control={customerForm.control}
                                         name="email"
                                         render={({ field }) => (
                                             <FormItem>
@@ -211,7 +254,7 @@ export default function BusinessDashboard() {
                                         )}
                                     />
                                      <FormField
-                                        control={form.control}
+                                        control={customerForm.control}
                                         name="phoneNumber"
                                         render={({ field }) => (
                                             <FormItem>
@@ -225,7 +268,7 @@ export default function BusinessDashboard() {
                                     />
                                     <DialogFooter>
                                         <DialogClose asChild>
-                                            <Button type="button" variant="secondary" onClick={() => form.reset()}>
+                                            <Button type="button" variant="secondary" onClick={() => customerForm.reset()}>
                                                 Cancel
                                             </Button>
                                         </DialogClose>
@@ -271,29 +314,135 @@ export default function BusinessDashboard() {
                         <CardTitle>Products & Services</CardTitle>
                         <CardDescription>Manage the offerings for your business.</CardDescription>
                     </div>
-                    <Button variant="outline" size="sm">
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                        Add New
-                    </Button>
+                     <Dialog open={isProductDialogOpen} onOpenChange={setIsProductDialogOpen}>
+                        <DialogTrigger asChild>
+                            <Button variant="outline" size="sm">
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Add New
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                             <DialogHeader>
+                                <DialogTitle>Add Product or Service</DialogTitle>
+                                <DialogDescription>
+                                    Enter the details of the new item you are offering.
+                                </DialogDescription>
+                            </DialogHeader>
+                             <Form {...productForm}>
+                                <form onSubmit={productForm.handleSubmit(handleAddProduct)} className="grid gap-4">
+                                     <FormField
+                                        control={productForm.control}
+                                        name="type"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Item Type</FormLabel>
+                                                <FormControl>
+                                                    <RadioGroup
+                                                    onValueChange={field.onChange}
+                                                    defaultValue={field.value}
+                                                    className="flex space-x-4"
+                                                    >
+                                                    <FormItem className="flex items-center space-x-2 space-y-0">
+                                                        <FormControl>
+                                                        <RadioGroupItem value="Product" />
+                                                        </FormControl>
+                                                        <FormLabel className="font-normal">Product</FormLabel>
+                                                    </FormItem>
+                                                    <FormItem className="flex items-center space-x-2 space-y-0">
+                                                        <FormControl>
+                                                        <RadioGroupItem value="Service" />
+                                                        </FormControl>
+                                                        <FormLabel className="font-normal">Service</FormLabel>
+                                                    </FormItem>
+                                                    </RadioGroup>
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={productForm.control}
+                                        name="name"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Name</FormLabel>
+                                                <FormControl>
+                                                    <Input placeholder="e.g., Teeth Whitening Kit" {...field} />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={productForm.control}
+                                        name="description"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Description</FormLabel>
+                                                <FormControl>
+                                                    <Textarea placeholder="Describe the item..." {...field} />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                     <FormField
+                                        control={productForm.control}
+                                        name="price"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Price (in INR)</FormLabel>
+                                                <FormControl>
+                                                    <Input type="number" placeholder="e.g., 49.99" {...field} />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <DialogFooter>
+                                        <DialogClose asChild>
+                                            <Button type="button" variant="secondary" onClick={() => productForm.reset()}>
+                                                Cancel
+                                            </Button>
+                                        </DialogClose>
+                                        <Button type="submit" disabled={isCreatingProduct}>
+                                            {isCreatingProduct && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                            Add Item
+                                        </Button>
+                                    </DialogFooter>
+                                </form>
+                            </Form>
+                        </DialogContent>
+                    </Dialog>
                 </CardHeader>
                 <CardContent>
-                    <div className="space-y-4">
-                        {placeholderProducts.map((item, index) => (
-                             <div key={index} className="flex items-center justify-between">
-                                <div className="flex items-center gap-4">
-                                    <div className={`p-2 rounded-lg ${item.type === 'Service' ? 'bg-blue-100 dark:bg-blue-900/50' : 'bg-green-100 dark:bg-green-900/50'}`}>
-                                        {item.type === 'Service' ? <Tag className="h-5 w-5 text-blue-600 dark:text-blue-300" /> : <Box className="h-5 w-5 text-green-600 dark:text-green-300" />}
+                   <div className="space-y-4">
+                        {isLoadingProducts ? (
+                             <div className="flex items-center justify-center h-24">
+                                <Loader2 className="h-6 w-6 animate-spin" />
+                            </div>
+                        ) : products && products.length > 0 ? (
+                            products.map((item) => (
+                                <div key={item.id} className="flex items-center justify-between">
+                                    <div className="flex items-center gap-4">
+                                        <div className={`p-2 rounded-lg ${item.type === 'Service' ? 'bg-blue-100 dark:bg-blue-900/50' : 'bg-green-100 dark:bg-green-900/50'}`}>
+                                            {item.type === 'Service' ? <Tag className="h-5 w-5 text-blue-600 dark:text-blue-300" /> : <Box className="h-5 w-5 text-green-600 dark:text-green-300" />}
+                                        </div>
+                                        <div>
+                                            <p className="font-medium">{item.name}</p>
+                                            <p className="text-sm text-muted-foreground">{item.type}</p>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <p className="font-medium">{item.name}</p>
-                                        <p className="text-sm text-muted-foreground">{item.type}</p>
+                                    <div className="font-semibold text-right">
+                                        ₹{item.price.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
                                     </div>
                                 </div>
-                                <div className="font-semibold text-right">
-                                  ₹{(item.price / 100).toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
-                                </div>
+                            ))
+                        ) : (
+                             <div className="text-center text-sm text-muted-foreground py-4">
+                                No products or services found.
                              </div>
-                        ))}
+                        )}
                     </div>
                 </CardContent>
             </Card>
@@ -358,5 +507,4 @@ export default function BusinessDashboard() {
     </div>
   );
 }
-
     

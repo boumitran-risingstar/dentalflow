@@ -21,3 +21,14 @@ export interface Customer {
     userId?: string; // UID if they are an app user
     createdAt: any; // Firestore serverTimestamp
 }
+
+export interface ProductOrService {
+    businessId: string;
+    name: string;
+    description?: string;
+    price: number;
+    type: 'Product' | 'Service';
+    createdAt: any; // Firestore serverTimestamp
+}
+
+    
