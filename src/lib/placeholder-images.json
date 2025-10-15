@@ -29,12 +29,6 @@
       "description": "Avatar for patient 5",
       "imageUrl": "https://picsum.photos/seed/p5/100/100",
       "imageHint": "person portrait"
-    },
-    {
-      "id": "dental-xray-1",
-      "description": "Sample dental x-ray",
-      "imageUrl": "https://picsum.photos/seed/xray1/800/600",
-      "imageHint": "dental xray"
     }
   ]
 }
