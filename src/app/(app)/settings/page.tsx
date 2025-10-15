@@ -206,14 +206,6 @@ export default function SettingsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                <div className="flex items-center gap-2">
-                    <LinkIcon className="h-5 w-5 text-muted-foreground" />
-                    <Input id="gmb-url" placeholder="Paste your Google Business Profile link here" value={gmbUrl} onChange={(e) => setGmbUrl(e.target.value)} disabled={isImporting} />
-                </div>
-                <Button onClick={handleImport} disabled={isImporting}>
-                    {isImporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-                    Import & Save
-                </Button>
             </CardContent>
           </Card>
         </TabsContent>
