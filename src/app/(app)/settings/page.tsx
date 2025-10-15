@@ -25,6 +25,23 @@ import { doc, updateDoc, getDoc, collection, query, where, serverTimestamp, addD
 import { useToast } from '@/hooks/use-toast';
 import { updateProfile, updateEmail } from 'firebase/auth';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+
+const businessProfileSchema = z.object({
+  businessName: z.string().min(2, { message: "Business name must be at least 2 characters." }),
+  businessAddress1: z.string().min(1, { message: "Address is required." }),
+  businessAddress2: z.string().optional(),
+  businessCity: z.string().min(1, { message: "City is required." }),
+  businessPostalCode: z.string().min(1, { message: "Postal code is required." }),
+  businessPhone: z.string().optional(),
+  businessEmail: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
+});
+
+type BusinessProfileFormValues = z.infer<typeof businessProfileSchema>;
+
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
@@ -38,14 +55,6 @@ export default function SettingsPage() {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   
-  const [businessName, setBusinessName] = useState('');
-  const [businessAddress1, setBusinessAddress1] = useState('');
-  const [businessAddress2, setBusinessAddress2] = useState('');
-  const [businessCity, setBusinessCity] = useState('');
-  const [businessPostalCode, setBusinessPostalCode] = useState('');
-  const [businessPhone, setBusinessPhone] = useState('');
-  const [businessEmail, setBusinessEmail] = useState('');
-  const [isCreatingBusiness, setIsCreatingBusiness] = useState(false);
   const [isBusinessDialogOpen, setIsBusinessDialogOpen] = useState(false);
 
 
@@ -55,6 +64,22 @@ export default function SettingsPage() {
     [user, firestore]
   );
   const { data: businesses, isLoading: isLoadingBusinesses } = useCollection(businessesQuery);
+  
+  const form = useForm<BusinessProfileFormValues>({
+    resolver: zodResolver(businessProfileSchema),
+    defaultValues: {
+      businessName: '',
+      businessAddress1: '',
+      businessAddress2: '',
+      businessCity: '',
+      businessPostalCode: '',
+      businessPhone: '',
+      businessEmail: '',
+    },
+  });
+
+  const isCreatingBusiness = form.formState.isSubmitting;
+
 
   useEffect(() => {
     setMounted(true);
@@ -105,38 +130,25 @@ export default function SettingsPage() {
     }
   };
   
-  const resetBusinessForm = () => {
-    setBusinessName('');
-    setBusinessAddress1('');
-    setBusinessAddress2('');
-    setBusinessCity('');
-    setBusinessPostalCode('');
-    setBusinessPhone('');
-    setBusinessEmail('');
-  };
-
-  const handleCreateBusiness = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleCreateBusiness = async (values: BusinessProfileFormValues) => {
     if (!user) return;
-    setIsCreatingBusiness(true);
     
-    const fullAddress = [businessAddress1, businessAddress2, businessCity, businessPostalCode].filter(Boolean).join(', ');
+    const fullAddress = [values.businessAddress1, values.businessAddress2, values.businessCity, values.businessPostalCode].filter(Boolean).join(', ');
 
     try {
         await addDoc(collection(firestore, 'businesses'), {
             userId: user.uid,
-            name: businessName,
+            name: values.businessName,
             address: fullAddress,
-            phoneNumber: businessPhone,
-            email: businessEmail,
+            phoneNumber: values.businessPhone,
+            email: values.businessEmail,
             createdAt: serverTimestamp(),
         });
         toast({
             title: 'Business Profile Created',
-            description: `${businessName} has been added to your profiles.`,
+            description: `${values.businessName} has been added to your profiles.`,
         });
-        // Reset form and close dialog
-        resetBusinessForm();
+        form.reset();
         setIsBusinessDialogOpen(false);
     } catch (error: any) {
         toast({
@@ -144,8 +156,6 @@ export default function SettingsPage() {
             title: 'Error Creating Profile',
             description: error.message || 'Could not create business profile.',
         });
-    } finally {
-        setIsCreatingBusiness(false);
     }
   };
 
@@ -232,7 +242,7 @@ export default function SettingsPage() {
                 </CardContent>
             </Card>
 
-            <Dialog open={isBusinessDialogOpen} onOpenChange={setIsBusinessDialogOpen}>
+            <Dialog open={isBusinessDialogOpen} onOpenChange={(isOpen) => { setIsBusinessDialogOpen(isOpen); if (!isOpen) form.reset(); }}>
               <DialogTrigger asChild>
                 <Button className="fixed bottom-16 right-16 h-16 w-16 rounded-full shadow-lg">
                     <Plus className="h-8 w-8" />
@@ -246,42 +256,104 @@ export default function SettingsPage() {
                     Enter the details for your new business profile.
                   </DialogDescription>
                 </DialogHeader>
-                <form onSubmit={handleCreateBusiness}>
-                    <div className="grid gap-4 py-4">
-                      <div className="grid gap-2">
-                          <Label htmlFor="business-name">Business Name</Label>
-                          <Input id="business-name" value={businessName} onChange={(e) => setBusinessName(e.target.value)} required/>
-                      </div>
-                       <div className="grid gap-2">
-                          <Label htmlFor="business-address1">Address Line 1</Label>
-                          <Input id="business-address1" value={businessAddress1} onChange={(e) => setBusinessAddress1(e.target.value)} />
-                      </div>
-                      <div className="grid gap-2">
-                          <Label htmlFor="business-address2">Address Line 2</Label>
-                          <Input id="business-address2" value={businessAddress2} onChange={(e) => setBusinessAddress2(e.target.value)} />
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="grid gap-2">
-                            <Label htmlFor="business-city">City</Label>
-                            <Input id="business-city" value={businessCity} onChange={(e) => setBusinessCity(e.target.value)} />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="business-postal-code">Postal Code</Label>
-                            <Input id="business-postal-code" value={businessPostalCode} onChange={(e) => setBusinessPostalCode(e.target.value)} />
-                        </div>
-                      </div>
-                      <div className="grid gap-2">
-                          <Label htmlFor="business-phone">Business Phone</Label>
-                          <Input id="business-phone" type="tel" value={businessPhone} onChange={(e) => setBusinessPhone(e.target.value)} />
-                      </div>
-                      <div className="grid gap-2">
-                          <Label htmlFor="business-email">Business Email</Label>
-                          <Input id="business-email" type="email" value={businessEmail} onChange={(e) => setBusinessEmail(e.target.value)} />
-                      </div>
+                <Form {...form}>
+                  <form onSubmit={form.handleSubmit(handleCreateBusiness)} className="grid gap-4">
+                    <FormField
+                      control={form.control}
+                      name="businessName"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Business Name</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="businessAddress1"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Address Line 1</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="businessAddress2"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Address Line 2</FormLabel>
+                          <FormControl>
+                            <Input {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <div className="grid grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="businessCity"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>City</FormLabel>
+                            <FormControl>
+                              <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="businessPostalCode"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Postal Code</FormLabel>
+                            <FormControl>
+                              <Input {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     </div>
+                     <FormField
+                      control={form.control}
+                      name="businessPhone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Business Phone</FormLabel>
+                          <FormControl>
+                            <Input type="tel" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                     <FormField
+                      control={form.control}
+                      name="businessEmail"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Business Email</FormLabel>
+                          <FormControl>
+                            <Input type="email" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                     <DialogFooter>
                         <DialogClose asChild>
-                            <Button type="button" variant="secondary" onClick={resetBusinessForm}>
+                            <Button type="button" variant="secondary" onClick={() => form.reset()}>
                                 Cancel
                             </Button>
                         </DialogClose>
@@ -290,7 +362,8 @@ export default function SettingsPage() {
                             Create Profile
                         </Button>
                     </DialogFooter>
-                </form>
+                  </form>
+                </Form>
               </DialogContent>
             </Dialog>
         </TabsContent>
