@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Beaker, Calendar, LayoutDashboard, Settings, Users } from 'lucide-react';
+import { Beaker, Calendar, LayoutDashboard, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   SidebarHeader,
@@ -18,7 +18,6 @@ import { ToothIcon } from '../icons';
 const links = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/appointments', label: 'Appointments', icon: Calendar },
-  { href: '/patients', label: 'Patients', icon: Users },
   { href: '/tools/xray-analyzer', label: 'X-Ray Analyzer', icon: Beaker },
 ];
 
