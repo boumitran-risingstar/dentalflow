@@ -2,9 +2,8 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CircleUser, Menu, Search } from 'lucide-react';
+import { CircleUser } from 'lucide-react';
 import { signOut } from 'firebase/auth';
-import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -17,6 +16,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useAuth, useFirebase } from '@/firebase';
 import { SidebarTrigger } from '@/components/ui/sidebar';
+import { ToothIcon } from '../icons';
 
 export default function Header() {
   const router = useRouter();
@@ -40,7 +40,10 @@ export default function Header() {
       <SidebarTrigger />
 
       <div className="w-full flex-1">
-        {/* Can be used for breadcrumbs or page title */}
+         <div className="flex items-center gap-2">
+            <ToothIcon className="h-6 w-6 text-primary" />
+          <h1 className="text-lg font-headline font-semibold text-primary">DentalFlow</h1>
+        </div>
       </div>
 
       <div className="flex items-center gap-4">
