@@ -179,18 +179,6 @@ export default function SettingsPage() {
          <TabsContent value="business-profile">
             <Card>
                 <CardHeader>
-                <CardTitle>Business Profile</CardTitle>
-                <CardDescription>
-                    Search for your business on Google Maps to create a profile.
-                </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    <GoogleMapsSearch onPlaceSelected={handlePlaceSelected} />
-                </CardContent>
-            </Card>
-
-            <Card className="mt-6">
-                <CardHeader>
                     <CardTitle>Your Businesses</CardTitle>
                     <CardDescription>
                         A list of business profiles you have created.
