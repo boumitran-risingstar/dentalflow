@@ -37,4 +37,15 @@ export interface ProductOrService {
     createdBy: string;
 }
 
+export interface Appointment {
+    businessId: string;
+    patientName: string;
+    customerId: string;
+    service: string;
+    serviceId: string;
+    dateTime: any; // Firestore serverTimestamp
+    status: 'Scheduled' | 'Completed' | 'Cancelled';
+    createdAt: any; // Firestore serverTimestamp
+    createdBy: string;
+}
     

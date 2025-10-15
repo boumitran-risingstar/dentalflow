@@ -2,9 +2,9 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDoc, useMemoFirebase, useUser, useCollection } from "@/firebase";
-import { doc, collection, query, addDoc, serverTimestamp } from "firebase/firestore";
+import { doc, collection, query, addDoc, serverTimestamp, Timestamp } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
-import { Box, Calendar, Loader2, PlusCircle, Search, Sparkles, Tag, UserPlus, Users } from "lucide-react";
+import { Box, Calendar as CalendarIcon, Loader2, PlusCircle, Search, Sparkles, Tag, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -19,13 +19,12 @@ import { useParams } from "next/navigation";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
 import { generateProductDescription } from "@/ai/flows/generate-product-description";
-
-const placeholderAppointments = [
-    { patientName: 'John Doe', time: '10:00 AM', service: 'Routine Check-up' },
-    { patientName: 'Jane Smith', time: '11:30 AM', service: 'Teeth Whitening' },
-    { patientName: 'Mike Johnson', time: '2:00 PM', service: 'Consultation' },
-    { patientName: 'Emily White', time: '3:30 PM', service: 'Follow-up' },
-];
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+import { format } from "date-fns";
+import { Calendar } from "@/components/ui/calendar";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Appointment } from "@/lib/types";
 
 const placeholderStaff = [
     { name: 'Dr. Emily Carter', role: 'Dentist' },
@@ -50,6 +49,17 @@ const productFormSchema = z.object({
 
 type ProductFormValues = z.infer<typeof productFormSchema>;
 
+const appointmentFormSchema = z.object({
+  customerId: z.string({ required_error: "Please select a patient." }),
+  patientName: z.string(), // To store the name for display, not for DB
+  serviceId: z.string({ required_error: "Please select a service." }),
+  serviceName: z.string(), // To store the name for display, not for DB
+  date: z.date({ required_error: "A date is required." }),
+  time: z.string().regex(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/, { message: "Invalid time format (HH:MM)." }),
+});
+
+type AppointmentFormValues = z.infer<typeof appointmentFormSchema>;
+
 
 export default function BusinessDashboard() {
     const params = useParams();
@@ -59,6 +69,7 @@ export default function BusinessDashboard() {
     const { toast } = useToast();
     const [isCustomerDialogOpen, setIsCustomerDialogOpen] = useState(false);
     const [isProductDialogOpen, setIsProductDialogOpen] = useState(false);
+    const [isAppointmentDialogOpen, setIsAppointmentDialogOpen] = useState(false);
     const [isGeneratingDesc, startGeneratingDesc] = useTransition();
 
     const businessRef = useMemoFirebase(
@@ -78,6 +89,20 @@ export default function BusinessDashboard() {
         [firestore, businessId]
     );
     const { data: products, isLoading: isLoadingProducts } = useCollection(productsQuery);
+    
+    const services = products?.filter(p => p.type === 'Service');
+
+    const appointmentsQuery = useMemoFirebase(
+        () => (firestore ? query(collection(firestore, `businesses/${businessId}/appointments`)) : null),
+        [firestore, businessId]
+    );
+    const { data: appointments, isLoading: isLoadingAppointments } = useCollection<Appointment>(appointmentsQuery);
+
+    const upcomingAppointments = appointments
+        ?.map(appt => ({...appt, dateTime: (appt.dateTime as Timestamp).toDate()}))
+        .filter(appt => appt.dateTime > new Date())
+        .sort((a, b) => a.dateTime.getTime() - b.dateTime.getTime())
+        .slice(0, 4);
     
     const isOwner = user && business && user.uid === business.userId;
 
@@ -99,8 +124,18 @@ export default function BusinessDashboard() {
         },
     });
 
+    const appointmentForm = useForm<AppointmentFormValues>({
+        resolver: zodResolver(appointmentFormSchema),
+        defaultValues: {
+            date: new Date(),
+            time: format(new Date(), "HH:mm"),
+        }
+    });
+
     const isCreatingCustomer = customerForm.formState.isSubmitting;
     const isCreatingProduct = productForm.formState.isSubmitting;
+    const isCreatingAppointment = appointmentForm.formState.isSubmitting;
+
 
     const handleAddCustomer = async (values: CustomerFormValues) => {
         if (!firestore || !user) return;
@@ -151,6 +186,41 @@ export default function BusinessDashboard() {
             });
         }
     };
+
+    const handleAddAppointment = async (values: AppointmentFormValues) => {
+        if (!firestore || !user) return;
+
+        const [hours, minutes] = values.time.split(':').map(Number);
+        const appointmentDateTime = new Date(values.date);
+        appointmentDateTime.setHours(hours, minutes, 0, 0);
+        
+        try {
+             await addDoc(collection(firestore, `businesses/${businessId}/appointments`), {
+                businessId,
+                patientName: values.patientName,
+                customerId: values.customerId,
+                service: values.serviceName,
+                serviceId: values.serviceId,
+                dateTime: Timestamp.fromDate(appointmentDateTime),
+                status: 'Scheduled',
+                createdAt: serverTimestamp(),
+                createdBy: user.uid,
+            });
+            toast({
+                title: 'Appointment Scheduled',
+                description: `Appointment for ${values.patientName} has been scheduled.`,
+            });
+            appointmentForm.reset();
+            setIsAppointmentDialogOpen(false);
+        } catch (error: any) {
+             toast({
+                variant: 'destructive',
+                title: 'Error Scheduling Appointment',
+                description: error.message || 'Could not schedule appointment.',
+            });
+        }
+    };
+
 
     const handleGenerateDescription = () => {
         const { name, type } = productForm.getValues();
@@ -210,11 +280,11 @@ export default function BusinessDashboard() {
               <Card>
                   <CardHeader className="pb-2">
                     <CardDescription>Upcoming Appointments</CardDescription>
-                    <CardTitle className="text-4xl">12</CardTitle>
+                    <CardTitle className="text-4xl">{isLoadingAppointments ? <Loader2 className="h-8 w-8 animate-spin" /> : appointments?.length || 0}</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="text-xs text-muted-foreground">
-                      +4 scheduled this week
+                      &nbsp;
                     </div>
                   </CardContent>
               </Card>
@@ -502,11 +572,16 @@ export default function BusinessDashboard() {
              <Card>
                 <CardHeader>
                     <CardTitle>Upcoming Appointments</CardTitle>
-                    <CardDescription>You have {placeholderAppointments.length} appointments today.</CardDescription>
+                    <CardDescription>You have {upcomingAppointments?.length || 0} appointments today.</CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-4">
-                  {placeholderAppointments.map((appt, index) => (
-                        <div key={index} className="flex items-center gap-4">
+                  {isLoadingAppointments ? (
+                       <div className="flex items-center justify-center h-24">
+                            <Loader2 className="h-6 w-6 animate-spin" />
+                        </div>
+                  ) : upcomingAppointments && upcomingAppointments.length > 0 ? (
+                    upcomingAppointments.map((appt) => (
+                        <div key={appt.id} className="flex items-center gap-4">
                           <Avatar className="hidden h-9 w-9 sm:flex">
                               <AvatarFallback>{appt.patientName.charAt(0)}</AvatarFallback>
                           </Avatar>
@@ -514,15 +589,157 @@ export default function BusinessDashboard() {
                               <p className="text-sm font-medium leading-none">{appt.patientName}</p>
                               <p className="text-sm text-muted-foreground">{appt.service}</p>
                           </div>
-                          <div className="ml-auto text-sm text-muted-foreground">{appt.time}</div>
+                          <div className="ml-auto text-sm text-muted-foreground">{format(appt.dateTime, "h:mm a")}</div>
                         </div>
-                  ))}
+                    ))
+                  ) : (
+                    <div className="text-center text-sm text-muted-foreground py-4">
+                        No upcoming appointments.
+                    </div>
+                  )}
                 </CardContent>
                 <CardContent>
-                  <Button size="sm" className="w-full">
-                      <PlusCircle className="mr-2" />
-                      New Appointment
-                  </Button>
+                    <Dialog open={isAppointmentDialogOpen} onOpenChange={setIsAppointmentDialogOpen}>
+                        <DialogTrigger asChild>
+                            <Button size="sm" className="w-full">
+                                <PlusCircle className="mr-2" />
+                                New Appointment
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Schedule New Appointment</DialogTitle>
+                                <DialogDescription>
+                                    Fill in the details to add a new appointment to the calendar.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <Form {...appointmentForm}>
+                                <form onSubmit={appointmentForm.handleSubmit(handleAddAppointment)} className="grid gap-4">
+                                    <FormField
+                                        control={appointmentForm.control}
+                                        name="customerId"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Patient</FormLabel>
+                                                <Select onValueChange={(value) => {
+                                                    const selectedCustomer = customers?.find(c => c.id === value);
+                                                    field.onChange(value);
+                                                    appointmentForm.setValue('patientName', selectedCustomer?.name || '');
+                                                }} defaultValue={field.value}>
+                                                    <FormControl>
+                                                        <SelectTrigger disabled={isLoadingCustomers}>
+                                                            <SelectValue placeholder="Select a patient" />
+                                                        </SelectTrigger>
+                                                    </FormControl>
+                                                    <SelectContent>
+                                                        {customers?.map(customer => (
+                                                            <SelectItem key={customer.id} value={customer.id}>
+                                                                {customer.name}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={appointmentForm.control}
+                                        name="serviceId"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Service</FormLabel>
+                                                <Select onValueChange={(value) => {
+                                                    const selectedService = services?.find(s => s.id === value);
+                                                    field.onChange(value);
+                                                    appointmentForm.setValue('serviceName', selectedService?.name || '');
+                                                }} defaultValue={field.value}>
+                                                    <FormControl>
+                                                        <SelectTrigger disabled={!services}>
+                                                            <SelectValue placeholder="Select a service" />
+                                                        </SelectTrigger>
+                                                    </FormControl>
+                                                    <SelectContent>
+                                                        {services?.map(service => (
+                                                            <SelectItem key={service.id} value={service.id}>
+                                                                {service.name}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={appointmentForm.control}
+                                        name="date"
+                                        render={({ field }) => (
+                                            <FormItem className="flex flex-col">
+                                            <FormLabel>Date</FormLabel>
+                                            <Popover>
+                                                <PopoverTrigger asChild>
+                                                <FormControl>
+                                                    <Button
+                                                    variant={"outline"}
+                                                    className={cn(
+                                                        "pl-3 text-left font-normal",
+                                                        !field.value && "text-muted-foreground"
+                                                    )}
+                                                    >
+                                                    {field.value ? (
+                                                        format(field.value, "PPP")
+                                                    ) : (
+                                                        <span>Pick a date</span>
+                                                    )}
+                                                    <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                                    </Button>
+                                                </FormControl>
+                                                </PopoverTrigger>
+                                                <PopoverContent className="w-auto p-0" align="start">
+                                                <Calendar
+                                                    mode="single"
+                                                    selected={field.value}
+                                                    onSelect={field.onChange}
+                                                    disabled={(date) =>
+                                                        date < new Date(new Date().setHours(0,0,0,0))
+                                                    }
+                                                    initialFocus
+                                                />
+                                                </PopoverContent>
+                                            </Popover>
+                                            <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={appointmentForm.control}
+                                        name="time"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Time</FormLabel>
+                                                <FormControl>
+                                                    <Input type="time" {...field} />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                     <DialogFooter>
+                                        <DialogClose asChild>
+                                            <Button type="button" variant="secondary" onClick={() => appointmentForm.reset()}>
+                                                Cancel
+                                            </Button>
+                                        </DialogClose>
+                                        <Button type="submit" disabled={isCreatingAppointment}>
+                                            {isCreatingAppointment && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                            Schedule
+                                        </Button>
+                                    </DialogFooter>
+                                </form>
+                            </Form>
+                        </DialogContent>
+                    </Dialog>
                 </CardContent>
             </Card>
             {isOwner && (
