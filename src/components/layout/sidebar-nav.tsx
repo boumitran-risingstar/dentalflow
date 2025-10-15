@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Beaker, Calendar, LayoutDashboard, Users } from 'lucide-react';
+import { Beaker, Calendar, LayoutDashboard, Settings, Users } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   SidebarHeader,
@@ -21,6 +21,10 @@ const links = [
   { href: '/patients', label: 'Patients', icon: Users },
   { href: '/tools/xray-analyzer', label: 'X-Ray Analyzer', icon: Beaker },
 ];
+
+const bottomLinks = [
+    { href: '/settings', label: 'Settings', icon: Settings },
+]
 
 export default function SidebarNav({ isMobile = false }) {
   const pathname = usePathname();
@@ -42,7 +46,7 @@ export default function SidebarNav({ isMobile = false }) {
               <Link href={link.href} legacyBehavior passHref>
                 <SidebarMenuButton
                   asChild
-                  isActive={pathname === link.href}
+                  isActive={pathname.startsWith(link.href)}
                   tooltip={{ children: link.label }}
                 >
                   <a>
@@ -56,7 +60,24 @@ export default function SidebarNav({ isMobile = false }) {
         </SidebarMenu>
       </SidebarContent>
       <SidebarFooter>
-        {/* Placeholder for footer content like settings or profile */}
+        <SidebarMenu>
+            {bottomLinks.map((link) => (
+                <SidebarMenuItem key={link.href}>
+                <Link href={link.href} legacyBehavior passHref>
+                    <SidebarMenuButton
+                    asChild
+                    isActive={pathname.startsWith(link.href)}
+                    tooltip={{ children: link.label }}
+                    >
+                    <a>
+                        <link.icon className="h-4 w-4" />
+                        <span>{link.label}</span>
+                    </a>
+                    </SidebarMenuButton>
+                </Link>
+                </SidebarMenuItem>
+            ))}
+        </SidebarMenu>
       </SidebarFooter>
     </>
   );
