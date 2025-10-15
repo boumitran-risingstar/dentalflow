@@ -20,10 +20,11 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useTheme } from 'next-themes';
 import { useEffect, useState, useTransition } from 'react';
-import { useUser, useFirestore } from '@/firebase';
-import { doc, updateDoc, getDoc } from 'firebase/firestore';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { doc, updateDoc, getDoc, collection, query, where, serverTimestamp, addDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { updateProfile, updateEmail } from 'firebase/auth';
+import { GoogleMapsSearch } from '@/components/google-maps-search';
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
@@ -36,6 +37,13 @@ export default function SettingsPage() {
   const [email, setEmail] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+
+  const businessesQuery = useMemoFirebase(
+    () =>
+      user ? query(collection(firestore, 'businesses'), where('userId', '==', user.uid)) : null,
+    [user, firestore]
+  );
+  const { data: businesses, isLoading: isLoadingBusinesses } = useCollection(businessesQuery);
 
   useEffect(() => {
     setMounted(true);
@@ -83,6 +91,37 @@ export default function SettingsPage() {
       });
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handlePlaceSelected = async (place: google.maps.places.PlaceResult) => {
+    if (!user) return;
+
+    const name = place.name;
+    const phoneNumber = place.international_phone_number;
+    const email = place.email;
+    const address = place.formatted_address;
+
+    try {
+        await addDoc(collection(firestore, 'businesses'), {
+            userId: user.uid,
+            name,
+            phoneNumber,
+            email,
+            address,
+            createdAt: serverTimestamp(),
+        });
+
+        toast({
+            title: 'Business Profile Created',
+            description: `${name} has been added to your profiles.`,
+        });
+    } catch (error: any) {
+        toast({
+            variant: 'destructive',
+            title: 'Error Creating Profile',
+            description: error.message || 'Could not create business profile.',
+        });
     }
   };
 
@@ -138,20 +177,48 @@ export default function SettingsPage() {
           </Card>
         </TabsContent>
          <TabsContent value="business-profile">
-          <Card>
-            <CardHeader>
-              <CardTitle>Business Profile</CardTitle>
-              <CardDescription>
-                Manage your public-facing business information.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Content for business profile will be added here */}
-               <p className="text-sm text-muted-foreground">
-                Coming soon: Manage your business details, branding, and more.
-              </p>
-            </CardContent>
-          </Card>
+            <Card>
+                <CardHeader>
+                <CardTitle>Business Profile</CardTitle>
+                <CardDescription>
+                    Search for your business on Google Maps to create a profile.
+                </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    <GoogleMapsSearch onPlaceSelected={handlePlaceSelected} />
+                </CardContent>
+            </Card>
+
+            <Card className="mt-6">
+                <CardHeader>
+                    <CardTitle>Your Businesses</CardTitle>
+                    <CardDescription>
+                        A list of business profiles you have created.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {isLoadingBusinesses ? (
+                        <div className="flex justify-center items-center h-24">
+                            <Loader2 className="h-6 w-6 animate-spin" />
+                        </div>
+                    ) : businesses && businesses.length > 0 ? (
+                        <div className="space-y-4">
+                            {businesses.map((business) => (
+                                <div key={business.id} className="p-4 border rounded-lg">
+                                    <h3 className="font-semibold">{business.name}</h3>
+                                    <p className="text-sm text-muted-foreground">{business.address}</p>
+                                    <p className="text-sm text-muted-foreground">{business.phoneNumber}</p>
+                                    <p className="text-sm text-muted-foreground">{business.email}</p>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <p className="text-sm text-muted-foreground text-center">
+                            You haven't created any business profiles yet.
+                        </p>
+                    )}
+                </CardContent>
+            </Card>
         </TabsContent>
         <TabsContent value="appearance">
           <Card>
