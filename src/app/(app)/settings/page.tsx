@@ -22,7 +22,7 @@ import { useTheme } from 'next-themes';
 import { useEffect, useState, useRef } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, updateDoc, getDoc, collection, query, where, serverTimestamp, addDoc } from 'firebase/firestore';
-import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { getStorage, ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
 import { useToast } from '@/hooks/use-toast';
 import { updateProfile, updateEmail } from 'firebase/auth';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
@@ -31,11 +31,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { Tooltip, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { UserProfile } from '@/lib/types';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import ImageCropperDialog from '@/components/image-cropper-dialog';
+import { getCroppedImg } from '@/lib/image-utils';
+import { Area } from 'react-easy-crop';
 
 
 const businessProfileSchema = z.object({
@@ -86,6 +89,7 @@ export default function SettingsPage() {
   const [isUploading, setIsUploading] = useState(false);
   
   const [isBusinessDialogOpen, setIsBusinessDialogOpen] = useState(false);
+  const [imageToCrop, setImageToCrop] = useState<string | null>(null);
 
 
   const businessesQuery = useMemoFirebase(
@@ -173,29 +177,52 @@ export default function SettingsPage() {
     }
   };
 
-  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (!user) return;
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file) return;
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImageToCrop(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+  
+  const handleImageCropped = async (croppedAreaPixels: Area) => {
+    if (!user || !imageToCrop) return;
 
     setIsUploading(true);
+    setImageToCrop(null); // Close the dialog
+
     try {
+        const croppedImageBlob = await getCroppedImg(imageToCrop, croppedAreaPixels);
+
         const storage = getStorage();
-        const filePath = `user-photos/${user.uid}/${file.name}`;
+        const filePath = `user-photos/${user.uid}/profile.jpg`;
         const fileRef = storageRef(storage, filePath);
         
-        const snapshot = await uploadBytes(fileRef, file);
-        const downloadURL = await getDownloadURL(snapshot.ref);
+        // Convert blob to data URL to upload
+        const reader = new FileReader();
+        reader.readAsDataURL(croppedImageBlob);
+        reader.onloadend = async () => {
+            const base64data = reader.result as string;
+            
+            const snapshot = await uploadString(fileRef, base64data, 'data_url');
+            const downloadURL = await getDownloadURL(snapshot.ref);
 
-        await updateProfile(user, { photoURL: downloadURL });
-        const userDocRef = doc(firestore, 'users', user.uid);
-        await updateDoc(userDocRef, { photoURL: downloadURL });
+            await updateProfile(user, { photoURL: downloadURL });
+            const userDocRef = doc(firestore, 'users', user.uid);
+            await updateDoc(userDocRef, { photoURL: downloadURL });
 
-        setPhotoURL(downloadURL);
-        toast({
-            title: "Photo Updated",
-            description: "Your profile photo has been successfully updated.",
-        });
+            setPhotoURL(downloadURL);
+            toast({
+                title: "Photo Updated",
+                description: "Your profile photo has been successfully updated.",
+            });
+             if (fileInputRef.current) {
+                fileInputRef.current.value = "";
+            }
+        }
 
     } catch (error: any) {
          toast({
@@ -207,7 +234,7 @@ export default function SettingsPage() {
         setIsUploading(false);
     }
   };
-  
+
   const handleCreateBusiness = async (values: BusinessProfileFormValues) => {
     if (!user || !canCreateBusiness) return;
     
@@ -257,6 +284,17 @@ export default function SettingsPage() {
   
   return (
     <div className="grid gap-6">
+      {imageToCrop && (
+        <ImageCropperDialog
+          image={imageToCrop}
+          onCropComplete={handleImageCropped}
+          onClose={() => {
+            setImageToCrop(null);
+            if (fileInputRef.current) fileInputRef.current.value = "";
+          }}
+        />
+      )}
+
       <CardTitle className="text-3xl">Settings</CardTitle>
       <Tabs defaultValue="user-profile" className="grid gap-6">
         <TabsList className="grid w-full grid-cols-3 md:w-[450px]">

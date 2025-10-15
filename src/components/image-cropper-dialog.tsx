@@ -1,0 +1,78 @@
+'use client';
+
+import { useState, useCallback } from 'react';
+import Cropper, { Area } from 'react-easy-crop';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Slider } from '@/components/ui/slider';
+
+interface ImageCropperDialogProps {
+  image: string;
+  onCropComplete: (croppedAreaPixels: Area) => void;
+  onClose: () => void;
+}
+
+export default function ImageCropperDialog({
+  image,
+  onCropComplete,
+  onClose,
+}: ImageCropperDialogProps) {
+  const [crop, setCrop] = useState({ x: 0, y: 0 });
+  const [zoom, setZoom] = useState(1);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
+
+  const onCropCompleteCallback = useCallback((croppedArea: Area, croppedAreaPixels: Area) => {
+    setCroppedAreaPixels(croppedAreaPixels);
+  }, []);
+
+  const handleCrop = () => {
+    if (croppedAreaPixels) {
+      onCropComplete(croppedAreaPixels);
+    }
+  };
+
+  return (
+    <Dialog open={true} onOpenChange={(isOpen) => !isOpen && onClose()}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>Crop Your Profile Photo</DialogTitle>
+        </DialogHeader>
+        <div className="relative h-80 w-full bg-muted">
+          <Cropper
+            image={image}
+            crop={crop}
+            zoom={zoom}
+            aspect={1}
+            cropShape="round"
+            showGrid={false}
+            onCropChange={setCrop}
+            onZoomChange={setZoom}
+            onCropComplete={onCropCompleteCallback}
+          />
+        </div>
+        <div className="grid gap-2">
+            <label className="text-sm font-medium">Zoom</label>
+            <Slider
+                value={[zoom]}
+                min={1}
+                max={3}
+                step={0.1}
+                onValueChange={(value) => setZoom(value[0])}
+            />
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button onClick={handleCrop}>Save Photo</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
