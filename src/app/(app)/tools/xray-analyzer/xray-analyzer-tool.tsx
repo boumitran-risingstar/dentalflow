@@ -13,19 +13,17 @@ export default function XRayAnalyzerTool() {
   const [analysis, setAnalysis] = useState<string | null>(null);
   const [imageDataUri, setImageDataUri] = useState<string>('');
   const [imagePreview, setImagePreview] = useState<string>('');
+  const [isSample, setIsSample] = useState<boolean>(false);
   const { toast } = useToast();
 
   useEffect(() => {
-    const sampleXRay = PlaceHolderImages.find(img => img.id === 'dental-xray-1');
-    if (sampleXRay) {
-        setImagePreview(sampleXRay.imageUrl);
-        // We don't pre-load the data URI for the sample to encourage uploads.
-    }
+    handleUseSample();
   }, []);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      setIsSample(false);
       const reader = new FileReader();
       reader.onload = (e) => {
         const dataUri = e.target?.result as string;
@@ -38,11 +36,11 @@ export default function XRayAnalyzerTool() {
   };
 
   const handleAnalyze = () => {
-    if (!imageDataUri) {
+    if (!imageDataUri || isSample) {
       toast({
         variant: "destructive",
-        title: "No Image",
-        description: "Please upload an X-ray image to analyze.",
+        title: "Cannot Analyze Sample",
+        description: "Please upload your own X-ray image to analyze.",
       });
       return;
     }
@@ -65,13 +63,10 @@ export default function XRayAnalyzerTool() {
   const handleUseSample = () => {
      const sampleXRay = PlaceHolderImages.find(img => img.id === 'dental-xray-1');
      if (sampleXRay) {
-        // To avoid CORS issues when converting URL to dataURI, we fetch it via a server action or API route in a real app.
-        // For this demo, we'll just set the preview and inform the user.
         setImagePreview(sampleXRay.imageUrl);
-        toast({
-            title: "Sample Image Loaded",
-            description: "Please upload your own image to use the analysis tool.",
-        });
+        setImageDataUri('');
+        setIsSample(true);
+        setAnalysis(null);
      }
   }
 
@@ -105,7 +100,7 @@ export default function XRayAnalyzerTool() {
         </div>
       </div>
       <div className="flex flex-col gap-4">
-        <Button onClick={handleAnalyze} disabled={isPending || !imageDataUri}>
+        <Button onClick={handleAnalyze} disabled={isPending || !imagePreview || (isSample && !imageDataUri) || (!isSample && !imageDataUri)}>
           {isPending ? (
             <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           ) : (
@@ -126,6 +121,10 @@ export default function XRayAnalyzerTool() {
               </div>
             ) : analysis ? (
               <p className="whitespace-pre-wrap">{analysis}</p>
+            ) : isSample ? (
+                <p className="text-muted-foreground">
+                    This is a sample image. Please upload your own image to use the analysis tool.
+                </p>
             ) : (
               <p className="text-muted-foreground">
                 Analysis results will appear here after you upload an image and
