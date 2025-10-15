@@ -125,11 +125,11 @@ export default function SettingsPage() {
   return (
     <div className="grid gap-6">
       <CardTitle className="text-3xl">Settings</CardTitle>
-      <Tabs defaultValue="general" className="grid gap-6">
+      <Tabs defaultValue="profile" className="grid gap-6">
         <TabsList className="grid w-full grid-cols-3 md:w-[400px]">
-          <TabsTrigger value="general">
-            <SettingsIcon className="mr-2 h-4 w-4" />
-            General
+          <TabsTrigger value="profile">
+            <User className="mr-2 h-4 w-4" />
+            Profile
           </TabsTrigger>
           <TabsTrigger value="appearance">
             <Palette className="mr-2 h-4 w-4" />
@@ -140,7 +140,7 @@ export default function SettingsPage() {
             Notifications
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="general" className="grid gap-6">
+        <TabsContent value="profile" className="grid gap-6">
           <Card>
             <CardHeader>
               <CardTitle>Google Business Profile</CardTitle>
