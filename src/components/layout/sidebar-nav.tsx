@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Settings, Calendar } from 'lucide-react';
+import { LayoutDashboard, Settings, Calendar, LucideIcon } from 'lucide-react';
 import {
   SidebarHeader,
   SidebarMenu,
@@ -14,11 +14,19 @@ import {
 import { Button } from '@/components/ui/button';
 import { ToothIcon } from '../icons';
 
-const links = [
+interface NavLink {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+}
+
+const links: NavLink[] = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/appointments', label: 'Appointments', icon: Calendar },
 ];
 
-const bottomLinks = [
+const bottomLinks: NavLink[] = [
+    { href: '/settings', label: 'Settings', icon: Settings },
 ]
 
 export default function SidebarNav({ isMobile = false }) {
