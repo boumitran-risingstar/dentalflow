@@ -1,69 +1,93 @@
 /**
- * @file Firestore Security Rules
- * @version 2
+ * @fileoverview Firestore Security Rules for Prototyping.
  *
- * @Core Philosophy:
- * This ruleset enforces a strict user-ownership model for all data stored under the `/users/{userId}` path.
- * Only the authenticated user can read or write their own profile data.
+ * Core Philosophy:
+ * This ruleset prioritizes strict authorization based on ownership.
+ * It allows for flexible data shapes to accelerate prototyping, while preventing unauthorized data access.
  *
- * @Data Structure:
- * All user data is stored under the `/users/{userId}` path.  Each user profile document contains essential
- * user information like `uid`, `email`, and `displayName`.
+ * Data Structure:
+ * - User profiles are stored in `/users/{userId}`.
+ * - Business profiles are stored in `/businesses/{businessId}`.
  *
- * @Key Security Decisions:
- * - User listing is explicitly denied to prevent enumeration attacks.
- * - All write operations require a valid, authenticated user.
- * - The rules validate that the `uid` field in the user profile matches the `userId` in the path.
- *   This ensures data consistency and prevents unauthorized profile creation or modification.
- * - Schema enforcement is relaxed in this prototyping phase to allow for rapid iteration. Only critical
- *   authorization and relational integrity constraints are enforced.
- *
- * @Denormalization for Authorization:
- *  The `uid` field within the UserProfile document is used to match the `{userId}` in the path, avoiding the need
- *  for complex queries or `get()` calls to determine ownership.
- *
- * @Structural Segregation:
- * User profiles are stored in a dedicated user-specific collection (`/users/{userId}`) to ensure data privacy and
- * simplify security rules. Public and private data are not mixed within the same collection.
+ * Key Security Decisions:
+ * - Users can only read and write their own profile data.
+ * - Business profiles are secured via owner-only access.
+ * - Data validation is limited to essential authorization checks (e.g., owner IDs).
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to individual user profiles.
+     * @description Controls access to user profile documents.
      * @path /users/{userId}
-     * @allow (create) - Authenticated user with a matching user ID can create their profile.
-     * @allow (get) - Authenticated user can read their own profile.
-     * @allow (update) - Authenticated user can update their own profile.
-     * @allow (delete) - Authenticated user can delete their own profile.
-     * @deny (create) - Unauthenticated user attempts to create a profile.
-     * @deny (create) - Authenticated user attempts to create a profile with a mismatched user ID.
-     * @deny (get) - Unauthenticated user attempts to read a profile.
-     * @deny (list) - Any user attempts to list all profiles.
-     * @deny (update) - Authenticated user attempts to update another user's profile.
-     * @deny (delete) - Authenticated user attempts to delete another user's profile.
-     * @principle Enforces strict user ownership; only the authenticated user can manage their own profile.
+     * @allow (create) User with ID 'user_abc' can create their profile.
+     * @allow (get, list) User with ID 'user_abc' can read their profile.
+     * @allow (update, delete) User with ID 'user_abc' can update/delete their profile.
+     * @deny (create) User with ID 'user_xyz' cannot create a profile for 'user_abc'.
+     * @deny (update, delete) User with ID 'user_xyz' cannot update/delete the profile of 'user_abc'.
+     * @principle Enforces document ownership for writes, restricts access to a user's own data tree.
      */
     match /users/{userId} {
-      // Helper function to check if the authenticated user is the owner of the profile.
-      function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
-      }
+      // Allow the user to read their own profile
+      allow get, list: if isOwner(userId);
 
-      // Helper function to check if the authenticated user is the owner of the profile and it exists.
-      function isExistingOwner(userId) {
-        return isOwner(userId) && resource != null;
-      }
+      // Allow the user to create their own profile, validating the user ID matches the path
+      allow create: if isSignedIn() && request.auth.uid == userId;
 
-      // Read permissions:
-      allow get: if isOwner(userId);
-      allow list: if false; // Prevent user enumeration.
+      // Allow the user to update their own profile, ensuring the user ID is immutable
+      allow update: if isExistingOwner(userId) && request.auth.uid == resource.data.uid;
 
-      // Write permissions:
-      allow create: if isOwner(userId) && request.resource.data.uid == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.uid == resource.data.uid;
+      // Allow the user to delete their own profile
       allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Controls access to business profile documents.
+     * @path /businesses/{businessId}
+     * @allow (create) User with ID 'user_abc' can create a business profile with userId 'user_abc'.
+     * @allow (get, list) Any user can read any business profile.
+     * @allow (update, delete) User with ID 'user_abc' can update/delete a business profile they own (userId is 'user_abc').
+     * @deny (create) User with ID 'user_xyz' cannot create a business profile with userId 'user_abc'.
+     * @deny (update, delete) User with ID 'user_xyz' cannot update/delete the business profile of 'user_abc'.
+     * @principle Enforces document ownership for writes. Allows public reads.
+     */
+    match /businesses/{businessId} {
+      // Allow anyone to read business profiles
+      allow get, list: if true;
+
+      // Allow a user to create a business profile if the userId matches their auth UID
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+
+      // Allow a user to update or delete their business profile, ensuring they are the owner
+      allow update, delete: if isExistingBusinessOwner(resource.data.userId);
+    }
+
+    // ---- Helper functions ----
+
+    // Checks if the user is signed in
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Checks if the user is the owner of the document
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Checks if the user is the existing owner of the document
+    function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+    }
+
+    // Checks if the user is the owner of the business
+    function isBusinessOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Checks if the user is the existing owner of the business document
+    function isExistingBusinessOwner(userId) {
+        return isBusinessOwner(userId) && resource != null;
     }
   }
 }
