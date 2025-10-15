@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useDoc, useMemoFirebase } from "@/firebase";
+import { useDoc, useMemoFirebase, useUser } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import { Box, Calendar, Loader2, PlusCircle, Tag, Users } from "lucide-react";
@@ -31,14 +31,17 @@ const placeholderStaff = [
 
 
 export default function BusinessDashboard({ params }: { params: { businessId: string } }) {
+    const { user } = useUser();
     const firestore = useFirestore();
     const businessRef = useMemoFirebase(
         () => (firestore ? doc(firestore, 'businesses', params.businessId) : null),
         [firestore, params.businessId]
     );
     const { data: business, isLoading } = useDoc(businessRef);
+    
+    const isOwner = user && business && user.uid === business.userId;
 
-    if (isLoading) {
+    if (isLoading || !user) {
         return (
              <div className="flex h-full w-full items-center justify-center">
                 <Loader2 className="h-8 w-8 animate-spin" />
@@ -145,6 +148,7 @@ export default function BusinessDashboard({ params }: { params: { businessId: st
                   </Button>
                 </CardContent>
             </Card>
+            {isOwner && (
              <Card>
                 <CardHeader>
                     <CardTitle>Manage Staff</CardTitle>
@@ -171,6 +175,7 @@ export default function BusinessDashboard({ params }: { params: { businessId: st
                     </Button>
                 </CardContent>
             </Card>
+            )}
           </div>
         </main>
     </div>
