@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useAuth, useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
 import {
@@ -49,7 +49,7 @@ export default function SignUpPage() {
         uid: user.uid,
         email: user.email,
         displayName: name,
-        createdAt: new Date().toISOString(),
+        createdAt: serverTimestamp(),
       }, { merge: true });
 
       toast({
