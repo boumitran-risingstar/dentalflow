@@ -2,14 +2,11 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDoc, useMemoFirebase } from "@/firebase";
-import { collection, doc } from "firebase/firestore";
+import { doc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
-import { Activity, ArrowUpRight, Box, Calendar, DollarSign, Loader2, PlusCircle, Tag, Users, Wallet } from "lucide-react";
+import { Box, Calendar, Loader2, PlusCircle, Tag, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
-import { ChartConfig } from "@/components/ui/chart";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 // Placeholder data
 const placeholderProducts = [
@@ -31,22 +28,6 @@ const placeholderStaff = [
     { name: 'David Lee', role: 'Receptionist' },
     { name: 'Sarah Chen', role: 'Technician' },
 ];
-
-const chartData = [
-  { month: "January", revenue: 186000 },
-  { month: "February", revenue: 305000 },
-  { month: "March", revenue: 237000 },
-  { month: "April", revenue: 73000 },
-  { month: "May", revenue: 209000 },
-  { month: "June", revenue: 214000 },
-]
-
-const chartConfig = {
-  revenue: {
-    label: "Revenue",
-    color: "hsl(var(--primary))",
-  },
-} satisfies ChartConfig
 
 
 export default function BusinessDashboard({ params }: { params: { businessId: string } }) {
@@ -80,21 +61,7 @@ export default function BusinessDashboard({ params }: { params: { businessId: st
         
         <main className="grid flex-1 items-start gap-6 md:grid-cols-2 lg:grid-cols-3">
           <div className="grid auto-rows-max items-start gap-6 lg:col-span-2">
-            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-              <Card>
-                  <CardHeader className="pb-2">
-                    <CardDescription>This Month's Revenue</CardDescription>
-                    <CardTitle className="text-4xl flex items-center">
-                      <span className="text-2xl font-medium mr-1">₹</span>
-                      45,231
-                      </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-xs text-muted-foreground">
-                      +12.5% from last month
-                    </div>
-                  </CardContent>
-              </Card>
+            <div className="grid gap-6 sm:grid-cols-2">
               <Card>
                   <CardHeader className="pb-2">
                     <CardDescription>Upcoming Appointments</CardDescription>
@@ -118,28 +85,6 @@ export default function BusinessDashboard({ params }: { params: { businessId: st
                   </CardContent>
               </Card>
             </div>
-             <Card>
-                <CardHeader>
-                  <CardTitle>Revenue Overview</CardTitle>
-                  <CardDescription>A summary of your revenue over the last 6 months.</CardDescription>
-                </CardHeader>
-                <CardContent className="pl-2">
-                    <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
-                        <BarChart accessibilityLayer data={chartData}>
-                            <CartesianGrid vertical={false} />
-                            <XAxis
-                            dataKey="month"
-                            tickLine={false}
-                            tickMargin={10}
-                            axisLine={false}
-                            tickFormatter={(value) => value.slice(0, 3)}
-                            />
-                            <ChartTooltip content={<ChartTooltipContent />} />
-                            <Bar dataKey="revenue" fill="var(--color-revenue)" radius={4} />
-                        </BarChart>
-                    </ChartContainer>
-                </CardContent>
-            </Card>
              <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
                     <div className="grid gap-2">
