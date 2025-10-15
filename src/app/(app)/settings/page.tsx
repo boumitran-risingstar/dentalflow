@@ -13,17 +13,18 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { User, Palette, Bell, Loader2 } from 'lucide-react';
+import { User, Palette, Bell, Loader2, Link as LinkIcon, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useTheme } from 'next-themes';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useUser, useFirestore } from '@/firebase';
 import { doc, updateDoc, getDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { updateProfile } from 'firebase/auth';
+import { importGoogleBusinessProfile } from '@/ai/flows/import-google-business-profile';
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
@@ -36,6 +37,8 @@ export default function SettingsPage() {
   const [email, setEmail] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [isImporting, startImportTransition] = useTransition();
+  const [gmbUrl, setGmbUrl] = useState('');
 
   useEffect(() => {
     setMounted(true);
@@ -82,6 +85,38 @@ export default function SettingsPage() {
     }
   };
 
+  const handleImport = () => {
+    if (!gmbUrl) {
+        toast({
+            variant: 'destructive',
+            title: 'URL Required',
+            description: 'Please enter a Google Business Profile URL.',
+        });
+        return;
+    }
+    startImportTransition(async () => {
+        try {
+            const result = await importGoogleBusinessProfile({ url: gmbUrl });
+            if (result.name) {
+                setName(result.name);
+            }
+            if (result.phoneNumber) {
+                setPhoneNumber(result.phoneNumber);
+            }
+            toast({
+                title: 'Import Successful',
+                description: 'Profile fields have been populated. Please review and save.',
+            });
+        } catch (error: any) {
+            toast({
+                variant: 'destructive',
+                title: 'Import Failed',
+                description: error.message || 'Could not import from the provided URL.',
+            });
+        }
+    });
+  }
+
 
   if (!mounted) {
     return null;
@@ -105,7 +140,25 @@ export default function SettingsPage() {
             Notifications
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="profile">
+        <TabsContent value="profile" className="grid gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Google Business Profile</CardTitle>
+              <CardDescription>
+                Import your business name and phone number from your Google Business Profile.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="flex items-center gap-2">
+                    <LinkIcon className="h-5 w-5 text-muted-foreground" />
+                    <Input id="gmb-url" placeholder="Paste your Google Business Profile link here" value={gmbUrl} onChange={(e) => setGmbUrl(e.target.value)} disabled={isImporting} />
+                </div>
+                <Button onClick={handleImport} disabled={isImporting}>
+                    {isImporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                    Import from Google
+                </Button>
+            </CardContent>
+          </Card>
           <Card>
             <CardHeader>
               <CardTitle>Profile</CardTitle>
