@@ -1,13 +1,21 @@
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useDoc, useMemoFirebase, useUser } from "@/firebase";
-import { doc } from "firebase/firestore";
+import { useDoc, useMemoFirebase, useUser, useCollection } from "@/firebase";
+import { doc, collection, query, addDoc, serverTimestamp } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import { Box, Calendar, Loader2, PlusCircle, Search, Tag, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+
 
 // Placeholder data
 const placeholderProducts = [
@@ -30,19 +38,72 @@ const placeholderStaff = [
     { name: 'Sarah Chen', role: 'Technician' },
 ];
 
+const customerFormSchema = z.object({
+    name: z.string().min(2, { message: "Name must be at least 2 characters." }),
+    email: z.string().email({ message: "Invalid email address." }).optional().or(z.literal('')),
+    phoneNumber: z.string().optional(),
+});
+
+type CustomerFormValues = z.infer<typeof customerFormSchema>;
+
 
 export default function BusinessDashboard({ params }: { params: { businessId: string } }) {
     const { user } = useUser();
     const firestore = useFirestore();
+    const { toast } = useToast();
+    const [isCustomerDialogOpen, setIsCustomerDialogOpen] = useState(false);
+
     const businessRef = useMemoFirebase(
         () => (firestore ? doc(firestore, 'businesses', params.businessId) : null),
         [firestore, params.businessId]
     );
-    const { data: business, isLoading } = useDoc(businessRef);
+    const { data: business, isLoading: isLoadingBusiness } = useDoc(businessRef);
+
+    const customersQuery = useMemoFirebase(
+        () => (firestore ? query(collection(firestore, `businesses/${params.businessId}/customers`)) : null),
+        [firestore, params.businessId]
+    );
+    const { data: customers, isLoading: isLoadingCustomers } = useCollection(customersQuery);
     
     const isOwner = user && business && user.uid === business.userId;
 
-    if (isLoading || !user) {
+    const form = useForm<CustomerFormValues>({
+        resolver: zodResolver(customerFormSchema),
+        defaultValues: {
+            name: '',
+            email: '',
+            phoneNumber: '',
+        },
+    });
+
+    const isCreatingCustomer = form.formState.isSubmitting;
+
+    const handleAddCustomer = async (values: CustomerFormValues) => {
+        if (!firestore) return;
+
+        try {
+            await addDoc(collection(firestore, `businesses/${params.businessId}/customers`), {
+                ...values,
+                businessId: params.businessId,
+                createdAt: serverTimestamp(),
+            });
+            toast({
+                title: 'Customer Added',
+                description: `${values.name} has been added to your customer list.`,
+            });
+            form.reset();
+            setIsCustomerDialogOpen(false);
+        } catch (error: any) {
+            toast({
+                variant: 'destructive',
+                title: 'Error Adding Customer',
+                description: error.message || 'Could not add customer.',
+            });
+        }
+    };
+
+
+    if (isLoadingBusiness || !user) {
         return (
              <div className="flex h-full w-full items-center justify-center">
                 <Loader2 className="h-8 w-8 animate-spin" />
@@ -104,14 +165,100 @@ export default function BusinessDashboard({ params }: { params: { businessId: st
                           className="pl-8"
                       />
                   </div>
-                  <Button variant="outline">
-                      <UserPlus className="mr-2 h-4 w-4" />
-                      Add Customer
-                  </Button>
+                   <Dialog open={isCustomerDialogOpen} onOpenChange={setIsCustomerDialogOpen}>
+                        <DialogTrigger asChild>
+                            <Button variant="outline">
+                                <UserPlus className="mr-2 h-4 w-4" />
+                                Add Customer
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Add a New Customer</DialogTitle>
+                                <DialogDescription>
+                                    Enter the details of the new customer. You can link an existing app user later.
+                                </DialogDescription>
+                            </DialogHeader>
+                             <Form {...form}>
+                                <form onSubmit={form.handleSubmit(handleAddCustomer)} className="grid gap-4">
+                                    <FormField
+                                        control={form.control}
+                                        name="name"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Full Name</FormLabel>
+                                                <FormControl>
+                                                    <Input placeholder="John Doe" {...field} />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={form.control}
+                                        name="email"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Email Address</FormLabel>
+                                                <FormControl>
+                                                    <Input placeholder="john.doe@example.com" {...field} />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                     <FormField
+                                        control={form.control}
+                                        name="phoneNumber"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Phone Number</FormLabel>
+                                                <FormControl>
+                                                    <Input type="tel" placeholder="+1 (555) 123-4567" {...field} />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <DialogFooter>
+                                        <DialogClose asChild>
+                                            <Button type="button" variant="secondary" onClick={() => form.reset()}>
+                                                Cancel
+                                            </Button>
+                                        </DialogClose>
+                                        <Button type="submit" disabled={isCreatingCustomer}>
+                                            {isCreatingCustomer && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                            Add Customer
+                                        </Button>
+                                    </DialogFooter>
+                                </form>
+                            </Form>
+                        </DialogContent>
+                    </Dialog>
                 </div>
-                 {/* Placeholder for search results or customer list */}
-                 <div className="text-center text-sm text-muted-foreground py-4">
-                    Customer list will appear here.
+                 
+                 <div className="space-y-4">
+                    {isLoadingCustomers ? (
+                        <div className="flex items-center justify-center h-24">
+                            <Loader2 className="h-6 w-6 animate-spin" />
+                        </div>
+                    ) : customers && customers.length > 0 ? (
+                        customers.map(customer => (
+                             <div key={customer.id} className="flex items-center">
+                                <Avatar className="h-9 w-9">
+                                    <AvatarFallback>{customer.name.charAt(0)}</AvatarFallback>
+                                </Avatar>
+                                <div className="ml-4 space-y-1">
+                                    <p className="text-sm font-medium leading-none">{customer.name}</p>
+                                    <p className="text-sm text-muted-foreground">{customer.email}</p>
+                                </div>
+                            </div>
+                        ))
+                    ) : (
+                         <div className="text-center text-sm text-muted-foreground py-4">
+                            No customers found. Add your first customer!
+                         </div>
+                    )}
                  </div>
               </CardContent>
             </Card>
