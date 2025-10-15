@@ -37,8 +37,6 @@ import { UserProfile } from '@/lib/types';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import ImageCropperDialog from '@/components/image-cropper-dialog';
-import { getCroppedImg } from '@/lib/image-utils';
-import { Area } from 'react-easy-crop';
 
 
 const businessProfileSchema = z.object({
@@ -189,15 +187,13 @@ export default function SettingsPage() {
     }
   };
   
-  const handleImageCropped = async (croppedAreaPixels: Area) => {
-    if (!user || !imageToCrop) return;
+  const handleImageCropped = async (croppedImageBlob: Blob) => {
+    if (!user) return;
 
     setIsUploading(true);
     setImageToCrop(null); // Close the dialog
 
     try {
-        const croppedImageBlob = await getCroppedImg(imageToCrop, croppedAreaPixels);
-
         const filePath = `user-photos/${user.uid}/profile.jpg`;
         const fileRef = storageRef(storage, filePath);
         

@@ -11,10 +11,11 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
+import { getCroppedImg } from '@/lib/image-utils';
 
 interface ImageCropperDialogProps {
   image: string;
-  onCropComplete: (croppedAreaPixels: Area) => void;
+  onCropComplete: (croppedImageBlob: Blob) => void;
   onClose: () => void;
 }
 
@@ -31,9 +32,10 @@ export default function ImageCropperDialog({
     setCroppedAreaPixels(croppedAreaPixels);
   }, []);
 
-  const handleCrop = () => {
-    if (croppedAreaPixels) {
-      onCropComplete(croppedAreaPixels);
+  const handleCrop = async () => {
+    if (croppedAreaPixels && image) {
+      const croppedImageBlob = await getCroppedImg(image, croppedAreaPixels);
+      onCropComplete(croppedImageBlob);
     }
   };
 
