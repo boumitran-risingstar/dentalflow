@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { createUserWithEmailAndPassword, updateProfile, sendEmailVerification } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useAuth, useFirestore } from '@/firebase';
 import { Button } from '@/components/ui/button';
@@ -39,6 +39,8 @@ export default function SignUpPage() {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
+      
+      await sendEmailVerification(user);
 
       // Update Firebase Auth profile
       await updateProfile(user, { displayName: name });
@@ -54,10 +56,10 @@ export default function SignUpPage() {
 
       toast({
         title: 'Account created.',
-        description: "We've created your account for you.",
+        description: "We've sent a verification email to your address.",
       });
 
-      router.push('/dashboard');
+      router.push('/login');
     } catch (error: any) {
       toast({
         variant: 'destructive',
