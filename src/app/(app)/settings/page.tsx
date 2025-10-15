@@ -22,7 +22,7 @@ import { useTheme } from 'next-themes';
 import { useEffect, useState, useRef } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase, useStorage } from '@/firebase';
 import { doc, updateDoc, getDoc, collection, query, where, serverTimestamp, addDoc } from 'firebase/firestore';
-import { ref as storageRef, uploadString, getDownloadURL } from 'firebase/storage';
+import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useToast } from '@/hooks/use-toast';
 import { updateProfile, updateEmail } from 'firebase/auth';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
@@ -201,29 +201,22 @@ export default function SettingsPage() {
         const filePath = `user-photos/${user.uid}/profile.jpg`;
         const fileRef = storageRef(storage, filePath);
         
-        // Convert blob to data URL to upload
-        const reader = new FileReader();
-        reader.readAsDataURL(croppedImageBlob);
-        reader.onloadend = async () => {
-            const base64data = reader.result as string;
-            
-            const snapshot = await uploadString(fileRef, base64data, 'data_url');
-            const downloadURL = await getDownloadURL(snapshot.ref);
+        const snapshot = await uploadBytes(fileRef, croppedImageBlob);
+        const downloadURL = await getDownloadURL(snapshot.ref);
 
-            await updateProfile(user, { photoURL: downloadURL });
-            const userDocRef = doc(firestore, 'users', user.uid);
-            await updateDoc(userDocRef, { photoURL: downloadURL });
+        await updateProfile(user, { photoURL: downloadURL });
+        const userDocRef = doc(firestore, 'users', user.uid);
+        await updateDoc(userDocRef, { photoURL: downloadURL });
 
-            setPhotoURL(downloadURL);
-            toast({
-                title: "Photo Updated",
-                description: "Your profile photo has been successfully updated.",
-            });
-             if (fileInputRef.current) {
-                fileInputRef.current.value = "";
-            }
+        setPhotoURL(downloadURL);
+        toast({
+            title: "Photo Updated",
+            description: "Your profile photo has been successfully updated.",
+        });
+        
+        if (fileInputRef.current) {
+            fileInputRef.current.value = "";
         }
-
     } catch (error: any) {
          toast({
             variant: 'destructive',
