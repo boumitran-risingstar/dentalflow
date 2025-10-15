@@ -14,6 +14,18 @@
         "createdAt": { "type": "string", "format": "date-time", "description": "The timestamp when the user profile was created." }
       },
       "required": ["uid", "email", "displayName", "displayName_lowercase", "createdAt"]
+    },
+    "BusinessProfile": {
+      "title": "Business Profile",
+      "description": "Represents a business's profile information.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "The name of the business." },
+        "phoneNumber": { "type": "string", "description": "The phone number of the business." },
+        "email": { "type": "string", "format": "email", "description": "The email address of the business." },
+        "ownerUid": { "type": "string", "description": "The UID of the user who owns this business profile." }
+      },
+      "required": ["name", "ownerUid"]
     }
   },
   "auth": {
@@ -32,8 +44,18 @@
             },
             "description": "Stores public-facing user profile information. Authorization is enforced by requiring a matching user ID for writes."
         }
+      },
+      {
+        "path": "/businesses/{businessId}",
+        "definition": {
+          "entityName": "BusinessProfile",
+          "schema": {
+            "$ref": "#/backend/entities/BusinessProfile"
+          },
+          "description": "Stores business profile information. Only the owner can write to their profile."
+        }
       }
     ],
-    "reasoning": "The Firestore structure is designed to be secure, scalable, and easy to manage. It leverages path-based ownership for user-specific data. This eliminates the need for `get()` calls in security rules to validate ownership.\n\nTo support QAPs (Rules are not Filters), each collection is designed to contain documents with a homogeneous security posture. Private data is stored under the `/users/{userId}` path, ensuring only the user can access their own data. This segregation makes list operations secure because rules can simply check `request.auth.uid == userId`."
+    "reasoning": "The Firestore structure is designed to be secure, scalable, and easy to manage. It leverages path-based ownership for user-specific data. This eliminates the need for `get()` calls in security rules to validate ownership.\n\nTo support QAPs (Rules are not Filters), each collection is designed to contain documents with a homogeneous security posture. Private data is stored under the `/users/{userId}` path, ensuring only the user can access their own data. Business data is stored under `/businesses/{businessId}` and secured by an owner ID. This segregation makes list operations secure."
   }
 }

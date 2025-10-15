@@ -13,18 +13,17 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { User, Palette, Loader2, Link as LinkIcon, Sparkles, Building2 } from 'lucide-react';
+import { User, Palette, Loader2, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useTheme } from 'next-themes';
-import { useEffect, useState, useTransition } from 'react';
-import { useUser, useFirestore } from '@/firebase';
-import { doc, updateDoc, getDoc } from 'firebase/firestore';
+import { useEffect, useState } from 'react';
+import { useUser, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc, updateDoc, getDoc, collection, query, where, getDocs, setDoc, addDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { updateProfile, updateEmail } from 'firebase/auth';
-import { importGoogleBusinessProfile } from '@/ai/flows/import-google-business-profile';
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
@@ -36,9 +35,19 @@ export default function SettingsPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
-  const [isImporting, startImportTransition] = useTransition();
-  const [gmbUrl, setGmbUrl] = useState('');
+  const [isSavingUser, setIsSavingUser] = useState(false);
+
+  const [businessName, setBusinessName] = useState('');
+  const [businessEmail, setBusinessEmail] = useState('');
+  const [businessPhoneNumber, setBusinessPhoneNumber] = useState('');
+  const [isSavingBusiness, setIsSavingBusiness] = useState(false);
+  const [businessProfileId, setBusinessProfileId] = useState<string | null>(null);
+
+  const businessQuery = useMemoFirebase(() => {
+    if (!user || !firestore) return null;
+    return query(collection(firestore, 'businesses'), where('ownerUid', '==', user.uid));
+  }, [user, firestore]);
+
 
   useEffect(() => {
     setMounted(true);
@@ -53,13 +62,26 @@ export default function SettingsPage() {
         }
       });
     }
-  }, [user, firestore]);
+
+    if (businessQuery) {
+        getDocs(businessQuery).then((snapshot) => {
+            if (!snapshot.empty) {
+                const businessDoc = snapshot.docs[0];
+                const data = businessDoc.data();
+                setBusinessProfileId(businessDoc.id);
+                setBusinessName(data.name || '');
+                setBusinessEmail(data.email || '');
+                setBusinessPhoneNumber(data.phoneNumber || '');
+            }
+        })
+    }
+
+  }, [user, firestore, businessQuery]);
 
   const handleProfileSave = async () => {
     if (!user) return;
-    setIsSaving(true);
+    setIsSavingUser(true);
     try {
-      // Update Firestore
       const userDocRef = doc(firestore, 'users', user.uid);
       await updateDoc(userDocRef, {
         displayName: name,
@@ -68,7 +90,6 @@ export default function SettingsPage() {
         email: email,
       });
 
-      // Update Auth profile
       if (user.displayName !== name) {
         await updateProfile(user, { displayName: name });
       }
@@ -78,72 +99,58 @@ export default function SettingsPage() {
 
       toast({
         title: 'Success',
-        description: 'Your profile has been updated.',
+        description: 'Your user profile has been updated.',
       });
     } catch (error: any) {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: error.message || 'Failed to update profile.',
+        description: error.message || 'Failed to update user profile.',
       });
     } finally {
-      setIsSaving(false);
+      setIsSavingUser(false);
     }
   };
 
-  const handleImport = () => {
-    if (!gmbUrl) {
-        toast({
-            variant: 'destructive',
-            title: 'URL Required',
-            description: 'Please enter a Google Business Profile URL.',
-        });
-        return;
-    }
+  const handleBusinessProfileSave = async () => {
     if (!user) return;
+    setIsSavingBusiness(true);
 
-    startImportTransition(async () => {
-        try {
-            const result = await importGoogleBusinessProfile({ url: gmbUrl });
-            
-            const newName = result.name || name;
-            const newPhoneNumber = result.phoneNumber || phoneNumber;
-            const newEmail = result.email || email;
+    const businessData = {
+      name: businessName,
+      email: businessEmail,
+      phoneNumber: businessPhoneNumber,
+      ownerUid: user.uid,
+    };
 
-            // Update state to reflect in UI
-            setName(newName);
-            setPhoneNumber(newPhoneNumber);
-            setEmail(newEmail);
-
-            // Save to database
-            const userDocRef = doc(firestore, 'users', user.uid);
-            await updateDoc(userDocRef, {
-              displayName: newName,
-              displayName_lowercase: newName.toLowerCase(),
-              phoneNumber: newPhoneNumber,
-              email: newEmail,
-            });
-
-            // Update auth profile if name or email changed
-             if (user.displayName !== newName) {
-                await updateProfile(user, { displayName: newName });
-            }
-             if (user.email !== newEmail) {
-                await updateEmail(user, newEmail);
-            }
-
+    try {
+        if (businessProfileId) {
+            // Update existing document
+            const businessDocRef = doc(firestore, 'businesses', businessProfileId);
+            await updateDoc(businessDocRef, businessData);
             toast({
-                title: 'Import Successful',
-                description: 'Your business profile has been imported and saved.',
+                title: 'Success',
+                description: 'Your business profile has been updated.',
             });
-        } catch (error: any) {
+        } else {
+            // Create new document
+            const newBusinessDocRef = await addDoc(collection(firestore, 'businesses'), businessData);
+            setBusinessProfileId(newBusinessDocRef.id);
             toast({
-                variant: 'destructive',
-                title: 'Import Failed',
-                description: error.message || 'Could not import from the provided URL.',
+                title: 'Success',
+                description: 'Your business profile has been created.',
             });
         }
-    });
+
+    } catch (error: any) {
+         toast({
+            variant: 'destructive',
+            title: 'Error',
+            description: error.message || 'Failed to save business profile.',
+        });
+    } finally {
+        setIsSavingBusiness(false);
+    }
   }
 
 
@@ -180,18 +187,18 @@ export default function SettingsPage() {
             <CardContent className="space-y-4">
               <div className="grid gap-2">
                 <Label htmlFor="name">Name</Label>
-                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} disabled={isSaving} />
+                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} disabled={isSavingUser} />
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={isSaving} />
+                <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={isSavingUser} />
               </div>
                <div className="grid gap-2">
                 <Label htmlFor="phone">Phone Number</Label>
-                <Input id="phone" type="tel" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} disabled={isSaving}/>
+                <Input id="phone" type="tel" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} disabled={isSavingUser}/>
               </div>
-              <Button onClick={handleProfileSave} disabled={isSaving}>
-                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              <Button onClick={handleProfileSave} disabled={isSavingUser}>
+                {isSavingUser && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Save Changes
               </Button>
             </CardContent>
@@ -200,12 +207,28 @@ export default function SettingsPage() {
          <TabsContent value="business-profile">
           <Card>
             <CardHeader>
-              <CardTitle>Google Business Profile</CardTitle>
+              <CardTitle>Business Profile</CardTitle>
               <CardDescription>
-                Import your business name, email and phone number from your Google Business Profile.
+                Manage your public-facing business information.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              <div className="grid gap-2">
+                <Label htmlFor="business-name">Business Name</Label>
+                <Input id="business-name" value={businessName} onChange={(e) => setBusinessName(e.target.value)} disabled={isSavingBusiness} />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="business-email">Business Email</Label>
+                <Input id="business-email" type="email" value={businessEmail} onChange={(e) => setBusinessEmail(e.target.value)} disabled={isSavingBusiness} />
+              </div>
+               <div className="grid gap-2">
+                <Label htmlFor="business-phone">Business Phone Number</Label>
+                <Input id="business-phone" type="tel" value={businessPhoneNumber} onChange={(e) => setBusinessPhoneNumber(e.target.value)} disabled={isSavingBusiness}/>
+              </div>
+              <Button onClick={handleBusinessProfileSave} disabled={isSavingBusiness}>
+                {isSavingBusiness && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {businessProfileId ? 'Save Changes' : 'Create Profile'}
+              </Button>
             </CardContent>
           </Card>
         </TabsContent>
