@@ -3,23 +3,22 @@
 import Header from '@/components/layout/header';
 import SidebarNav from '@/components/layout/sidebar-nav';
 import { Sidebar, SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
-import { useUser } from '@/firebase';
+import { useFirebase } from '@/firebase';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 
 function AppLayoutContent({ children }: { children: React.ReactNode }) {
-  const { user, isUserLoading } = useUser();
+  const { user, isUserLoading, isLoggingOut } = useFirebase();
   const router = useRouter();
 
   useEffect(() => {
-    // This check is now more specific. It only redirects if loading is finished
-    // and there is no user. This prevents it from interfering with the
-    // explicit redirect that happens during the logout process.
-    if (!isUserLoading && !user) {
+    // This check is now more specific. It only redirects if loading is finished,
+    // there is no user, AND we are not in the process of logging out.
+    if (!isUserLoading && !user && !isLoggingOut) {
       router.push('/login');
     }
-  }, [user, isUserLoading, router]);
+  }, [user, isUserLoading, isLoggingOut, router]);
 
   if (isUserLoading || !user) {
     return (

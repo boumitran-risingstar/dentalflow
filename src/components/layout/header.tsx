@@ -17,18 +17,22 @@ import {
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import SidebarNav from './sidebar-nav';
-import { useAuth } from '@/firebase';
+import { useAuth, useFirebase } from '@/firebase';
 
 export default function Header() {
   const router = useRouter();
   const auth = useAuth();
+  const { setIsLoggingOut } = useFirebase();
 
   const handleLogout = async () => {
+    setIsLoggingOut(true);
     try {
       await signOut(auth);
       router.push('/');
     } catch (error) {
       console.error('Error signing out: ', error);
+    } finally {
+        setIsLoggingOut(false);
     }
   };
 
