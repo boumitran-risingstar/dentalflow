@@ -13,18 +13,18 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { User, Palette, Loader2, Building2 } from 'lucide-react';
+import { User, Palette, Loader2, Building2, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useTheme } from 'next-themes';
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useState } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
 import { doc, updateDoc, getDoc, collection, query, where, serverTimestamp, addDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { updateProfile, updateEmail } from 'firebase/auth';
-import { GoogleMapsSearch } from '@/components/google-maps-search';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
@@ -37,6 +37,14 @@ export default function SettingsPage() {
   const [email, setEmail] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  
+  const [businessName, setBusinessName] = useState('');
+  const [businessAddress, setBusinessAddress] = useState('');
+  const [businessPhone, setBusinessPhone] = useState('');
+  const [businessEmail, setBusinessEmail] = useState('');
+  const [isCreatingBusiness, setIsCreatingBusiness] = useState(false);
+  const [isBusinessDialogOpen, setIsBusinessDialogOpen] = useState(false);
+
 
   const businessesQuery = useMemoFirebase(
     () =>
@@ -94,34 +102,37 @@ export default function SettingsPage() {
     }
   };
 
-  const handlePlaceSelected = async (place: google.maps.places.PlaceResult) => {
+  const handleCreateBusiness = async (e: React.FormEvent) => {
+    e.preventDefault();
     if (!user) return;
-
-    const name = place.name;
-    const phoneNumber = place.international_phone_number;
-    const email = place.email;
-    const address = place.formatted_address;
-
+    setIsCreatingBusiness(true);
     try {
         await addDoc(collection(firestore, 'businesses'), {
             userId: user.uid,
-            name,
-            phoneNumber,
-            email,
-            address,
+            name: businessName,
+            address: businessAddress,
+            phoneNumber: businessPhone,
+            email: businessEmail,
             createdAt: serverTimestamp(),
         });
-
         toast({
             title: 'Business Profile Created',
-            description: `${name} has been added to your profiles.`,
+            description: `${businessName} has been added to your profiles.`,
         });
+        // Reset form and close dialog
+        setBusinessName('');
+        setBusinessAddress('');
+        setBusinessPhone('');
+        setBusinessEmail('');
+        setIsBusinessDialogOpen(false);
     } catch (error: any) {
         toast({
             variant: 'destructive',
             title: 'Error Creating Profile',
             description: error.message || 'Could not create business profile.',
         });
+    } finally {
+        setIsCreatingBusiness(false);
     }
   };
 
@@ -176,7 +187,7 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
         </TabsContent>
-         <TabsContent value="business-profile">
+        <TabsContent value="business-profile" className="relative">
             <Card>
                 <CardHeader>
                     <CardTitle>Your Businesses</CardTitle>
@@ -201,12 +212,68 @@ export default function SettingsPage() {
                             ))}
                         </div>
                     ) : (
-                        <p className="text-sm text-muted-foreground text-center">
-                            You haven't created any business profiles yet.
+                        <p className="text-sm text-muted-foreground text-center py-10">
+                            You haven&apos;t created any business profiles yet. Use the button below to add one.
                         </p>
                     )}
                 </CardContent>
             </Card>
+
+            <Dialog open={isBusinessDialogOpen} onOpenChange={setIsBusinessDialogOpen}>
+              <DialogTrigger asChild>
+                <Button className="fixed bottom-16 right-16 h-16 w-16 rounded-full shadow-lg">
+                    <Plus className="h-8 w-8" />
+                    <span className="sr-only">Add Business</span>
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                  <DialogTitle>Create Business Profile</DialogTitle>
+                  <DialogDescription>
+                    Enter the details for your new business profile.
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleCreateBusiness}>
+                    <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="business-name" className="text-right">
+                        Name
+                        </Label>
+                        <Input id="business-name" value={businessName} onChange={(e) => setBusinessName(e.target.value)} className="col-span-3" required/>
+                    </div>
+                     <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="business-address" className="text-right">
+                        Address
+                        </Label>
+                        <Input id="business-address" value={businessAddress} onChange={(e) => setBusinessAddress(e.target.value)} className="col-span-3" />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="business-phone" className="text-right">
+                        Phone
+                        </Label>
+                        <Input id="business-phone" type="tel" value={businessPhone} onChange={(e) => setBusinessPhone(e.target.value)} className="col-span-3" />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="business-email" className="text-right">
+                        Email
+                        </Label>
+                        <Input id="business-email" type="email" value={businessEmail} onChange={(e) => setBusinessEmail(e.target.value)} className="col-span-3" />
+                    </div>
+                    </div>
+                    <DialogFooter>
+                        <DialogClose asChild>
+                            <Button type="button" variant="secondary">
+                                Cancel
+                            </Button>
+                        </DialogClose>
+                        <Button type="submit" disabled={isCreatingBusiness}>
+                            {isCreatingBusiness && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Create Profile
+                        </Button>
+                    </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
         </TabsContent>
         <TabsContent value="appearance">
           <Card>
