@@ -13,7 +13,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { User, Palette, Bell, Loader2, Link as LinkIcon, Sparkles, Settings as SettingsIcon } from 'lucide-react';
+import { User, Palette, Bell, Loader2, Link as LinkIcon, Sparkles, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -125,11 +125,15 @@ export default function SettingsPage() {
   return (
     <div className="grid gap-6">
       <CardTitle className="text-3xl">Settings</CardTitle>
-      <Tabs defaultValue="profile" className="grid gap-6">
-        <TabsList className="grid w-full grid-cols-3 md:w-[400px]">
-          <TabsTrigger value="profile">
+      <Tabs defaultValue="user-profile" className="grid gap-6">
+        <TabsList className="grid w-full grid-cols-4 md:w-[600px]">
+          <TabsTrigger value="user-profile">
             <User className="mr-2 h-4 w-4" />
             User Profile
+          </TabsTrigger>
+           <TabsTrigger value="business-profile">
+            <Building2 className="mr-2 h-4 w-4" />
+            Business Profile
           </TabsTrigger>
           <TabsTrigger value="appearance">
             <Palette className="mr-2 h-4 w-4" />
@@ -140,25 +144,7 @@ export default function SettingsPage() {
             Notifications
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="profile" className="grid gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Google Business Profile</CardTitle>
-              <CardDescription>
-                Import your business name and phone number from your Google Business Profile.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                <div className="flex items-center gap-2">
-                    <LinkIcon className="h-5 w-5 text-muted-foreground" />
-                    <Input id="gmb-url" placeholder="Paste your Google Business Profile link here" value={gmbUrl} onChange={(e) => setGmbUrl(e.target.value)} disabled={isImporting} />
-                </div>
-                <Button onClick={handleImport} disabled={isImporting}>
-                    {isImporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-                    Import from Google
-                </Button>
-            </CardContent>
-          </Card>
+        <TabsContent value="user-profile" className="grid gap-6">
           <Card>
             <CardHeader>
               <CardTitle>User Profile</CardTitle>
@@ -183,6 +169,26 @@ export default function SettingsPage() {
                 {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Save Changes
               </Button>
+            </CardContent>
+          </Card>
+        </TabsContent>
+         <TabsContent value="business-profile">
+          <Card>
+            <CardHeader>
+              <CardTitle>Google Business Profile</CardTitle>
+              <CardDescription>
+                Import your business name and phone number from your Google Business Profile.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                <div className="flex items-center gap-2">
+                    <LinkIcon className="h-5 w-5 text-muted-foreground" />
+                    <Input id="gmb-url" placeholder="Paste your Google Business Profile link here" value={gmbUrl} onChange={(e) => setGmbUrl(e.target.value)} disabled={isImporting} />
+                </div>
+                <Button onClick={handleImport} disabled={isImporting}>
+                    {isImporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+                    Import from Google
+                </Button>
             </CardContent>
           </Card>
         </TabsContent>
