@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useDoc, useMemoFirebase, useUser, useCollection } from "@/firebase";
 import { doc, collection, query, addDoc, serverTimestamp } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
-import { Box, Calendar, Loader2, PlusCircle, Search, Tag, UserPlus, Users } from "lucide-react";
+import { Box, Calendar, Loader2, PlusCircle, Search, Sparkles, Tag, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -13,11 +13,12 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useParams } from "next/navigation";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
+import { generateProductDescription } from "@/ai/flows/generate-product-description";
 
 const placeholderAppointments = [
     { patientName: 'John Doe', time: '10:00 AM', service: 'Routine Check-up' },
@@ -58,6 +59,7 @@ export default function BusinessDashboard() {
     const { toast } = useToast();
     const [isCustomerDialogOpen, setIsCustomerDialogOpen] = useState(false);
     const [isProductDialogOpen, setIsProductDialogOpen] = useState(false);
+    const [isGeneratingDesc, startGeneratingDesc] = useTransition();
 
     const businessRef = useMemoFirebase(
         () => (firestore ? doc(firestore, 'businesses', businessId) : null),
@@ -146,6 +148,36 @@ export default function BusinessDashboard() {
                 description: error.message || 'Could not add item.',
             });
         }
+    };
+
+    const handleGenerateDescription = () => {
+        const { name, type } = productForm.getValues();
+        if (!name || !type) {
+            toast({
+                variant: 'destructive',
+                title: 'Missing Information',
+                description: 'Please provide a name and type for the item first.',
+            });
+            return;
+        }
+
+        startGeneratingDesc(async () => {
+            try {
+                const result = await generateProductDescription({ name, type });
+                productForm.setValue('description', result.description, { shouldValidate: true });
+                 toast({
+                    title: 'Description Generated',
+                    description: 'The AI-powered description has been added.',
+                });
+            } catch (error) {
+                console.error(error);
+                toast({
+                    variant: 'destructive',
+                    title: 'Generation Failed',
+                    description: 'Could not generate a description. Please try again.',
+                });
+            }
+        });
     };
 
 
@@ -378,7 +410,24 @@ export default function BusinessDashboard() {
                                         name="description"
                                         render={({ field }) => (
                                             <FormItem>
-                                                <FormLabel>Description</FormLabel>
+                                                <div className="flex justify-between items-center">
+                                                    <FormLabel>Description</FormLabel>
+                                                    <Button 
+                                                        type="button" 
+                                                        variant="link" 
+                                                        size="sm" 
+                                                        onClick={handleGenerateDescription} 
+                                                        disabled={isGeneratingDesc}
+                                                        className="p-0 h-auto"
+                                                    >
+                                                        {isGeneratingDesc ? (
+                                                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                                        ) : (
+                                                            <Sparkles className="mr-2 h-4 w-4 text-primary" />
+                                                        )}
+                                                        Auto-generate
+                                                    </Button>
+                                                </div>
                                                 <FormControl>
                                                     <Textarea placeholder="Describe the item..." {...field} />
                                                 </FormControl>
