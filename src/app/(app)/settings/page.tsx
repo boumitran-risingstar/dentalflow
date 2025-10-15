@@ -39,7 +39,10 @@ export default function SettingsPage() {
   const [isSaving, setIsSaving] = useState(false);
   
   const [businessName, setBusinessName] = useState('');
-  const [businessAddress, setBusinessAddress] = useState('');
+  const [businessAddress1, setBusinessAddress1] = useState('');
+  const [businessAddress2, setBusinessAddress2] = useState('');
+  const [businessCity, setBusinessCity] = useState('');
+  const [businessPostalCode, setBusinessPostalCode] = useState('');
   const [businessPhone, setBusinessPhone] = useState('');
   const [businessEmail, setBusinessEmail] = useState('');
   const [isCreatingBusiness, setIsCreatingBusiness] = useState(false);
@@ -101,16 +104,29 @@ export default function SettingsPage() {
       setIsSaving(false);
     }
   };
+  
+  const resetBusinessForm = () => {
+    setBusinessName('');
+    setBusinessAddress1('');
+    setBusinessAddress2('');
+    setBusinessCity('');
+    setBusinessPostalCode('');
+    setBusinessPhone('');
+    setBusinessEmail('');
+  };
 
   const handleCreateBusiness = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
     setIsCreatingBusiness(true);
+    
+    const fullAddress = [businessAddress1, businessAddress2, businessCity, businessPostalCode].filter(Boolean).join(', ');
+
     try {
         await addDoc(collection(firestore, 'businesses'), {
             userId: user.uid,
             name: businessName,
-            address: businessAddress,
+            address: fullAddress,
             phoneNumber: businessPhone,
             email: businessEmail,
             createdAt: serverTimestamp(),
@@ -120,10 +136,7 @@ export default function SettingsPage() {
             description: `${businessName} has been added to your profiles.`,
         });
         // Reset form and close dialog
-        setBusinessName('');
-        setBusinessAddress('');
-        setBusinessPhone('');
-        setBusinessEmail('');
+        resetBusinessForm();
         setIsBusinessDialogOpen(false);
     } catch (error: any) {
         toast({
@@ -226,7 +239,7 @@ export default function SettingsPage() {
                     <span className="sr-only">Add Business</span>
                 </Button>
               </DialogTrigger>
-              <DialogContent className="sm:max-w-[425px]">
+              <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                   <DialogTitle>Create Business Profile</DialogTitle>
                   <DialogDescription>
@@ -235,34 +248,40 @@ export default function SettingsPage() {
                 </DialogHeader>
                 <form onSubmit={handleCreateBusiness}>
                     <div className="grid gap-4 py-4">
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="business-name" className="text-right">
-                        Name
-                        </Label>
-                        <Input id="business-name" value={businessName} onChange={(e) => setBusinessName(e.target.value)} className="col-span-3" required/>
-                    </div>
-                     <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="business-address" className="text-right">
-                        Address
-                        </Label>
-                        <Input id="business-address" value={businessAddress} onChange={(e) => setBusinessAddress(e.target.value)} className="col-span-3" />
-                    </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="business-phone" className="text-right">
-                        Phone
-                        </Label>
-                        <Input id="business-phone" type="tel" value={businessPhone} onChange={(e) => setBusinessPhone(e.target.value)} className="col-span-3" />
-                    </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="business-email" className="text-right">
-                        Email
-                        </Label>
-                        <Input id="business-email" type="email" value={businessEmail} onChange={(e) => setBusinessEmail(e.target.value)} className="col-span-3" />
-                    </div>
+                      <div className="grid gap-2">
+                          <Label htmlFor="business-name">Name</Label>
+                          <Input id="business-name" value={businessName} onChange={(e) => setBusinessName(e.target.value)} required/>
+                      </div>
+                       <div className="grid gap-2">
+                          <Label htmlFor="business-address1">Address Line 1</Label>
+                          <Input id="business-address1" value={businessAddress1} onChange={(e) => setBusinessAddress1(e.target.value)} />
+                      </div>
+                      <div className="grid gap-2">
+                          <Label htmlFor="business-address2">Address Line 2</Label>
+                          <Input id="business-address2" value={businessAddress2} onChange={(e) => setBusinessAddress2(e.target.value)} />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="grid gap-2">
+                            <Label htmlFor="business-city">City</Label>
+                            <Input id="business-city" value={businessCity} onChange={(e) => setBusinessCity(e.target.value)} />
+                        </div>
+                        <div className="grid gap-2">
+                            <Label htmlFor="business-postal-code">Postal Code</Label>
+                            <Input id="business-postal-code" value={businessPostalCode} onChange={(e) => setBusinessPostalCode(e.target.value)} />
+                        </div>
+                      </div>
+                      <div className="grid gap-2">
+                          <Label htmlFor="business-phone">Phone</Label>
+                          <Input id="business-phone" type="tel" value={businessPhone} onChange={(e) => setBusinessPhone(e.target.value)} />
+                      </div>
+                      <div className="grid gap-2">
+                          <Label htmlFor="business-email">Email</Label>
+                          <Input id="business-email" type="email" value={businessEmail} onChange={(e) => setBusinessEmail(e.target.value)} />
+                      </div>
                     </div>
                     <DialogFooter>
                         <DialogClose asChild>
-                            <Button type="button" variant="secondary">
+                            <Button type="button" variant="secondary" onClick={resetBusinessForm}>
                                 Cancel
                             </Button>
                         </DialogClose>
