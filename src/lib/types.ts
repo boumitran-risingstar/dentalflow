@@ -6,3 +6,9 @@ export interface UserProfile {
     phoneNumber: string;
     createdAt: any; // Firestore serverTimestamp
 }
+
+export interface StaffMember {
+    userId: string;
+    businessId: string;
+    role: 'Dentist' | 'Receptionist' | 'Technician';
+}

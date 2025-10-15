@@ -4,9 +4,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useDoc, useMemoFirebase } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
-import { Box, Calendar, IndianRupee, Loader2, PlusCircle, Tag } from "lucide-react";
+import { Box, Calendar, IndianRupee, Loader2, PlusCircle, Tag, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/componentsui/avatar";
 
 // Placeholder data
 const placeholderProducts = [
@@ -20,6 +20,13 @@ const placeholderAppointments = [
     { patientName: 'Jane Smith', time: '11:30 AM', service: 'Teeth Whitening' },
     { patientName: 'Mike Johnson', time: '2:00 PM', service: 'Consultation' },
 ];
+
+const placeholderStaff = [
+    { name: 'Dr. Emily Carter', role: 'Dentist' },
+    { name: 'David Lee', role: 'Receptionist' },
+    { name: 'Sarah Chen', role: 'Technician' },
+];
+
 
 export default function BusinessDashboard({ params }: { params: { businessId: string } }) {
     const firestore = useFirestore();
@@ -52,7 +59,7 @@ export default function BusinessDashboard({ params }: { params: { businessId: st
             </CardHeader>
         </Card>
         
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid md:grid-cols-3 gap-6">
             <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
                     <CardTitle>Products & Services</CardTitle>
@@ -108,6 +115,33 @@ export default function BusinessDashboard({ params }: { params: { businessId: st
                                     <Calendar className="h-4 w-4" />
                                     <span>{appt.time}</span>
                                 </div>
+                             </div>
+                        ))}
+                    </div>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader className="flex flex-row items-center justify-between">
+                    <CardTitle>Staff Management</CardTitle>
+                    <Button variant="outline" size="sm">
+                         <PlusCircle className="mr-2 h-4 w-4" />
+                        Add New
+                    </Button>
+                </CardHeader>
+                <CardContent>
+                   <div className="space-y-4">
+                        {placeholderStaff.map((staff, index) => (
+                             <div key={index} className="flex items-center justify-between">
+                                <div className="flex items-center gap-4">
+                                   <Avatar>
+                                        <AvatarFallback>{staff.name.charAt(0)}</AvatarFallback>
+                                   </Avatar>
+                                    <div>
+                                        <p className="font-medium">{staff.name}</p>
+                                        <p className="text-sm text-muted-foreground">{staff.role}</p>
+                                    </div>
+                                </div>
+                                <Users className="h-5 w-5 text-muted-foreground" />
                              </div>
                         ))}
                     </div>
