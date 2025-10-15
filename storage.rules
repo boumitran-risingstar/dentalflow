@@ -1,14 +1,13 @@
 rules_version = '2';
 
-// Firebase Storage Security Rules
 service firebase.storage {
   match /b/{bucket}/o {
-    // Match all files in the user-photos directory
+    // v1.0.2: Incremented version number to trigger redeployment
     match /user-photos/{userId}/{allPaths=**} {
-      // Allow read access only to the authenticated user who owns the photo
+      // Users can only read their own photos
       allow read: if request.auth != null && request.auth.uid == userId;
-      
-      // Allow write (create, update, delete) access only to the authenticated user who owns the photo
+
+      // Users can only write to their own photo path
       allow write: if request.auth != null && request.auth.uid == userId;
     }
   }
