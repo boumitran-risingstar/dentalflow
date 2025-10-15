@@ -58,7 +58,7 @@ const importGoogleBusinessProfilePrompt = ai.definePrompt({
     
     A user has provided a URL to their Google Business Profile. Your task is to:
     1. Use the 'fetchUrlContent' tool to get the text content of the page.
-    2. From the content, extract the business name, phone number, and email address.
+    2. From the content, extract the business name, phone number, and email address. If an email is not present, do not include the email field in the output.
     3. Return the extracted information in the specified format.
 
     URL to process: {{{url}}}
@@ -77,7 +77,20 @@ const importGoogleBusinessProfileFlow = ai.defineFlow(
     if (!output) {
       throw new Error('Failed to extract business profile information.');
     }
-    return output;
+
+    // Sanitize the output to ensure it conforms to the schema
+    const sanitizedOutput: ImportGoogleBusinessProfileOutput = { ...output };
+
+    // If email is present but is null, empty, or not a valid email format, remove it.
+    if (sanitizedOutput.email) {
+        const emailValidation = z.string().email().safeParse(sanitizedOutput.email);
+        if (!emailValidation.success) {
+            delete sanitizedOutput.email;
+        }
+    }
+
+
+    return sanitizedOutput;
   }
 );
 
