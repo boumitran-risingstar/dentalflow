@@ -73,6 +73,8 @@ export default function SettingsPage() {
   const [email, setEmail] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [profession, setProfession] = useState('');
+  const [qualification, setQualification] = useState('');
+  const [dciRegistrationNumber, setDciRegistrationNumber] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   
   const [isBusinessDialogOpen, setIsBusinessDialogOpen] = useState(false);
@@ -113,6 +115,8 @@ export default function SettingsPage() {
           setEmail(data.email || '');
           setPhoneNumber(data.phoneNumber || '');
           setProfession(data.profession || '');
+          setQualification(data.qualification || '');
+          setDciRegistrationNumber(data.dciRegistrationNumber || '');
         }
       });
     }
@@ -129,6 +133,8 @@ export default function SettingsPage() {
         phoneNumber: phoneNumber,
         email: email,
         profession: profession,
+        qualification: qualification,
+        dciRegistrationNumber: dciRegistrationNumber,
       });
 
       if (user.displayName !== name) {
@@ -251,6 +257,14 @@ export default function SettingsPage() {
                         ))}
                     </SelectContent>
                 </Select>
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="qualification">Qualification</Label>
+                <Input id="qualification" value={qualification} onChange={(e) => setQualification(e.target.value)} disabled={isSaving} />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="dci-number">DCI Registration Number</Label>
+                <Input id="dci-number" value={dciRegistrationNumber} onChange={(e) => setDciRegistrationNumber(e.target.value)} disabled={isSaving} />
               </div>
             </CardContent>
           </Card>

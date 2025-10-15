@@ -27,7 +27,9 @@
             "Dental Technician",
             "Other"
           ]
-        }
+        },
+        "qualification": { "type": "string", "description": "The user's educational qualification." },
+        "dciRegistrationNumber": { "type": "string", "description": "The user's DCI registration number." }
       },
       "required": ["uid", "email", "displayName", "displayName_lowercase", "createdAt"]
     },
