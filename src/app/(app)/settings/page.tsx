@@ -209,9 +209,9 @@ export default function SettingsPage() {
         <TabsContent value="user-profile" className="grid gap-6">
           <Card>
             <CardHeader>
-              <CardTitle>User Profile</CardTitle>
+              <CardTitle>Personal Information</CardTitle>
               <CardDescription>
-                Update your personal information.
+                Update your personal details.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -227,6 +227,16 @@ export default function SettingsPage() {
                 <Label htmlFor="phone">Phone Number</Label>
                 <Input id="phone" type="tel" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} disabled={isSaving}/>
               </div>
+            </CardContent>
+          </Card>
+           <Card>
+            <CardHeader>
+              <CardTitle>Professional Information</CardTitle>
+              <CardDescription>
+                Update your professional details.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
               <div className="grid gap-2">
                 <Label htmlFor="profession">Profession</Label>
                 <Select value={profession} onValueChange={setProfession} disabled={isSaving}>
@@ -242,12 +252,14 @@ export default function SettingsPage() {
                     </SelectContent>
                 </Select>
               </div>
-              <Button onClick={handleProfileSave} disabled={isSaving}>
-                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Save Changes
-              </Button>
             </CardContent>
           </Card>
+           <div className="flex justify-start">
+              <Button onClick={handleProfileSave} disabled={isSaving}>
+                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Save All Changes
+              </Button>
+            </div>
         </TabsContent>
         <TabsContent value="business-profile" className="relative">
             <Card>
