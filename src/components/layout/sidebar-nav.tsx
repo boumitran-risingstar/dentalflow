@@ -43,18 +43,16 @@ export default function SidebarNav({ isMobile = false }) {
         <SidebarMenu>
           {links.map((link) => (
             <SidebarMenuItem key={link.href}>
-              <Link href={link.href} legacyBehavior passHref>
-                <SidebarMenuButton
-                  asChild
-                  isActive={pathname.startsWith(link.href)}
-                  tooltip={{ children: link.label }}
-                >
-                  <a>
-                    <link.icon className="h-4 w-4" />
-                    <span>{link.label}</span>
-                  </a>
-                </SidebarMenuButton>
-              </Link>
+              <SidebarMenuButton
+                asChild
+                isActive={pathname.startsWith(link.href)}
+                tooltip={{ children: link.label }}
+              >
+                <Link href={link.href}>
+                  <link.icon className="h-4 w-4" />
+                  <span>{link.label}</span>
+                </Link>
+              </SidebarMenuButton>
             </SidebarMenuItem>
           ))}
         </SidebarMenu>
@@ -63,18 +61,16 @@ export default function SidebarNav({ isMobile = false }) {
         <SidebarMenu>
             {bottomLinks.map((link) => (
                 <SidebarMenuItem key={link.href}>
-                <Link href={link.href} legacyBehavior passHref>
-                    <SidebarMenuButton
+                  <SidebarMenuButton
                     asChild
                     isActive={pathname.startsWith(link.href)}
                     tooltip={{ children: link.label }}
-                    >
-                    <a>
+                  >
+                    <Link href={link.href}>
                         <link.icon className="h-4 w-4" />
                         <span>{link.label}</span>
-                    </a>
-                    </SidebarMenuButton>
-                </Link>
+                    </Link>
+                  </SidebarMenuButton>
                 </SidebarMenuItem>
             ))}
         </SidebarMenu>
