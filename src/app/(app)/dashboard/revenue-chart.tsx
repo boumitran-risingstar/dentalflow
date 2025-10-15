@@ -16,12 +16,12 @@ import {
 } from '@/components/ui/chart';
 
 const chartData = [
-  { month: 'January', revenue: 1860 },
-  { month: 'February', revenue: 3050 },
-  { month: 'March', revenue: 2370 },
-  { month: 'April', revenue: 730 },
-  { month: 'May', revenue: 2090 },
-  { month: 'June', revenue: 2140 },
+  { month: 'January', revenue: 18600 },
+  { month: 'February', revenue: 30500 },
+  { month: 'March', revenue: 23700 },
+  { month: 'April', revenue: 7300 },
+  { month: 'May', revenue: 20900 },
+  { month: 'June', revenue: 21400 },
 ];
 
 const chartConfig = {
@@ -44,7 +44,7 @@ export default function RevenueChart() {
           tickFormatter={(value) => value.slice(0, 3)}
         />
         <YAxis
-          tickFormatter={(value) => `₹${value / 1000}k`}
+          tickFormatter={(value) => `₹${Number(value) / 1000}k`}
         />
         <ChartTooltip content={<ChartTooltipContent />} />
         <Bar dataKey="revenue" fill="var(--color-revenue)" radius={4} />

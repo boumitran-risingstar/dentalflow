@@ -133,20 +133,20 @@ export const appointments: Appointment[] = [
 ];
 
 export const treatmentPlans: TreatmentPlan[] = [
-    { id: 'tp1', patientId: '1', procedure: 'Crown on Upper Left Molar', timeline: '2 appointments over 3 weeks', cost: 1200, status: 'Proposed' },
-    { id: 'tp2', patientId: '1', procedure: 'Filling on Upper Right Molar', timeline: '1 appointment', cost: 250, status: 'In Progress' },
-    { id: 'tp3', patientId: '2', procedure: 'Full set of pregnancy-safe X-rays', timeline: '1 appointment', cost: 150, status: 'Completed' },
-    { id: 'tp4', patientId: '3', procedure: 'New Custom Night Guard', timeline: '2 appointments over 2 weeks', cost: 600, status: 'Proposed' },
-    { id: 'tp5', patientId: '5', procedure: 'Quarterly Periodontal Scaling', timeline: 'Every 3 months', cost: 200, status: 'In Progress' },
+    { id: 'tp1', patientId: '1', procedure: 'Crown on Upper Left Molar', timeline: '2 appointments over 3 weeks', cost: 120000, status: 'Proposed' },
+    { id: 'tp2', patientId: '1', procedure: 'Filling on Upper Right Molar', timeline: '1 appointment', cost: 2500, status: 'In Progress' },
+    { id: 'tp3', patientId: '2', procedure: 'Full set of pregnancy-safe X-rays', timeline: '1 appointment', cost: 1500, status: 'Completed' },
+    { id: 'tp4', patientId: '3', procedure: 'New Custom Night Guard', timeline: '2 appointments over 2 weeks', cost: 6000, status: 'Proposed' },
+    { id: 'tp5', patientId: '5', procedure: 'Quarterly Periodontal Scaling', timeline: 'Every 3 months', cost: 2000, status: 'In Progress' },
 ];
 
 export const invoices: Invoice[] = [
-    { id: 'inv1', patientId: '1', date: formatISO(subDays(now, 180)), amount: 150, status: 'Paid' },
-    { id: 'inv2', patientId: '2', date: formatISO(subDays(now, 90)), amount: 150, status: 'Paid' },
-    { id: 'inv3', patientId: '3', date: formatISO(subDays(now, 10)), amount: 600, status: 'Due' },
-    { id: 'inv4', patientId: '4', date: formatISO(subDays(now, 40)), amount: 75, status: 'Overdue' },
-    { id: 'inv5', patientId: '5', date: formatISO(subDays(now, 14)), amount: 200, status: 'Paid' },
-    { id: 'inv6', patientId: '5', date: formatISO(subDays(now, 104)), amount: 200, status: 'Paid' },
+    { id: 'inv1', patientId: '1', date: formatISO(subDays(now, 180)), amount: 1500, status: 'Paid' },
+    { id: 'inv2', patientId: '2', date: formatISO(subDays(now, 90)), amount: 1500, status: 'Paid' },
+    { id: 'inv3', patientId: '3', date: formatISO(subDays(now, 10)), amount: 6000, status: 'Due' },
+    { id: 'inv4', patientId: '4', date: formatISO(subDays(now, 40)), amount: 750, status: 'Overdue' },
+    { id: 'inv5', patientId: '5', date: formatISO(subDays(now, 14)), amount: 2000, status: 'Paid' },
+    { id: 'inv6', patientId: '5', date: formatISO(subDays(now, 104)), amount: 2000, status: 'Paid' },
 ];
 
 export function getPatient(id: string): Patient | undefined {
