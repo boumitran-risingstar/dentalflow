@@ -16,11 +16,9 @@ import { ToothIcon } from '../icons';
 
 const links = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/appointments', label: 'Appointments', icon: Calendar },
 ];
 
 const bottomLinks = [
-    { href: '/settings', label: 'Settings', icon: Settings },
 ]
 
 export default function SidebarNav({ isMobile = false }) {
