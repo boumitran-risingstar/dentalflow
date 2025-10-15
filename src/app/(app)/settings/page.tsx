@@ -249,7 +249,7 @@ export default function SettingsPage() {
                 <form onSubmit={handleCreateBusiness}>
                     <div className="grid gap-4 py-4">
                       <div className="grid gap-2">
-                          <Label htmlFor="business-name">Name</Label>
+                          <Label htmlFor="business-name">Business Name</Label>
                           <Input id="business-name" value={businessName} onChange={(e) => setBusinessName(e.target.value)} required/>
                       </div>
                        <div className="grid gap-2">
@@ -271,11 +271,11 @@ export default function SettingsPage() {
                         </div>
                       </div>
                       <div className="grid gap-2">
-                          <Label htmlFor="business-phone">Phone</Label>
+                          <Label htmlFor="business-phone">Business Phone</Label>
                           <Input id="business-phone" type="tel" value={businessPhone} onChange={(e) => setBusinessPhone(e.target.value)} />
                       </div>
                       <div className="grid gap-2">
-                          <Label htmlFor="business-email">Email</Label>
+                          <Label htmlFor="business-email">Business Email</Label>
                           <Input id="business-email" type="email" value={businessEmail} onChange={(e) => setBusinessEmail(e.target.value)} />
                       </div>
                     </div>
