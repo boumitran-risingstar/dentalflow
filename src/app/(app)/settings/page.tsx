@@ -30,6 +30,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 
 const businessProfileSchema = z.object({
   businessName: z.string().min(2, { message: "Business name must be at least 2 characters." }),
@@ -81,6 +82,7 @@ export default function SettingsPage() {
   });
 
   const isCreatingBusiness = form.formState.isSubmitting;
+  const canCreateBusiness = !businesses || businesses.length < 2;
 
 
   useEffect(() => {
@@ -133,7 +135,7 @@ export default function SettingsPage() {
   };
   
   const handleCreateBusiness = async (values: BusinessProfileFormValues) => {
-    if (!user) return;
+    if (!user || !canCreateBusiness) return;
     
     const fullAddress = [values.businessAddress1, values.businessAddress2, values.businessCity, values.businessPostalCode].filter(Boolean).join(', ');
 
@@ -245,13 +247,29 @@ export default function SettingsPage() {
                 </CardContent>
             </Card>
 
-            <Dialog open={isBusinessDialogOpen} onOpenChange={(isOpen) => { setIsBusinessDialogOpen(isOpen); if (!isOpen) form.reset(); }}>
-              <DialogTrigger asChild>
-                <Button className="fixed bottom-16 right-16 h-16 w-16 rounded-full shadow-lg">
-                    <Plus className="h-8 w-8" />
-                    <span className="sr-only">Add Business</span>
-                </Button>
-              </DialogTrigger>
+            <Dialog open={isBusinessDialogOpen} onOpenChange={(isOpen) => { if (!canCreateBusiness) return; setIsBusinessDialogOpen(isOpen); if (!isOpen) form.reset(); }}>
+                <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                             <div className="fixed bottom-16 right-16">
+                                <Button 
+                                    onClick={() => canCreateBusiness && setIsBusinessDialogOpen(true)}
+                                    className="h-16 w-16 rounded-full shadow-lg"
+                                    disabled={!canCreateBusiness || isLoadingBusinesses}
+                                >
+                                    <Plus className="h-8 w-8" />
+                                    <span className="sr-only">Add Business</span>
+                                </Button>
+                             </div>
+                        </TooltipTrigger>
+                        {!canCreateBusiness && (
+                            <TooltipContent>
+                                <p>You have reached the maximum number of businesses.</p>
+                            </TooltipContent>
+                        )}
+                    </Tooltip>
+                </TooltipProvider>
+
               <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                   <DialogTitle>Create Business Profile</DialogTitle>
