@@ -73,10 +73,10 @@ export default function Home() {
 
       <footer className="w-full mt-auto p-4 md:px-6 border-t bg-background">
         <div className="container mx-auto flex items-center justify-center gap-6 text-sm text-muted-foreground">
-            <Link href="#" className="hover:text-primary">
+            <Link href="/terms" className="hover:text-primary">
               Terms & Conditions
             </Link>
-            <Link href="#" className="hover:text-primary">
+            <Link href="/privacy" className="hover:text-primary">
               Privacy Policy
             </Link>
         </div>
