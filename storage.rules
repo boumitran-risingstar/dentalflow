@@ -1,11 +1,14 @@
-
 rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    // Allow users to read and write to their own photo directory
+    // Allow users to upload and manage their own profile photos
     match /user-photos/{userId}/{allPaths=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      // The user can read their own files.
+      allow read: if request.auth != null && request.auth.uid == userId;
+      
+      // The user can write (create, update, delete) to their own directory.
+      allow write: if request.auth != null && request.auth.uid == userId;
     }
   }
 }
