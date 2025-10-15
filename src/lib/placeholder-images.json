@@ -1,3 +1,40 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "patient-1",
+      "description": "Avatar for patient 1",
+      "imageUrl": "https://picsum.photos/seed/p1/100/100",
+      "imageHint": "person portrait"
+    },
+    {
+      "id": "patient-2",
+      "description": "Avatar for patient 2",
+      "imageUrl": "https://picsum.photos/seed/p2/100/100",
+      "imageHint": "person portrait"
+    },
+    {
+      "id": "patient-3",
+      "description": "Avatar for patient 3",
+      "imageUrl": "https://picsum.photos/seed/p3/100/100",
+      "imageHint": "person portrait"
+    },
+    {
+      "id": "patient-4",
+      "description": "Avatar for patient 4",
+      "imageUrl": "https://picsum.photos/seed/p4/100/100",
+      "imageHint": "person portrait"
+    },
+    {
+      "id": "patient-5",
+      "description": "Avatar for patient 5",
+      "imageUrl": "https://picsum.photos/seed/p5/100/100",
+      "imageHint": "person portrait"
+    },
+    {
+      "id": "dental-xray-1",
+      "description": "Sample dental x-ray",
+      "imageUrl": "https://picsum.photos/seed/xray1/800/600",
+      "imageHint": "dental xray"
+    }
+  ]
 }
