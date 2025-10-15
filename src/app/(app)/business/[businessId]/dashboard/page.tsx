@@ -15,6 +15,7 @@ import { z } from 'zod';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { useParams } from "next/navigation";
 
 
 // Placeholder data
@@ -47,21 +48,23 @@ const customerFormSchema = z.object({
 type CustomerFormValues = z.infer<typeof customerFormSchema>;
 
 
-export default function BusinessDashboard({ params }: { params: { businessId: string } }) {
+export default function BusinessDashboard() {
+    const params = useParams();
+    const businessId = params.businessId as string;
     const { user } = useUser();
     const firestore = useFirestore();
     const { toast } = useToast();
     const [isCustomerDialogOpen, setIsCustomerDialogOpen] = useState(false);
 
     const businessRef = useMemoFirebase(
-        () => (firestore ? doc(firestore, 'businesses', params.businessId) : null),
-        [firestore, params.businessId]
+        () => (firestore ? doc(firestore, 'businesses', businessId) : null),
+        [firestore, businessId]
     );
     const { data: business, isLoading: isLoadingBusiness } = useDoc(businessRef);
 
     const customersQuery = useMemoFirebase(
-        () => (firestore ? query(collection(firestore, `businesses/${params.businessId}/customers`)) : null),
-        [firestore, params.businessId]
+        () => (firestore ? query(collection(firestore, `businesses/${businessId}/customers`)) : null),
+        [firestore, businessId]
     );
     const { data: customers, isLoading: isLoadingCustomers } = useCollection(customersQuery);
     
@@ -82,9 +85,9 @@ export default function BusinessDashboard({ params }: { params: { businessId: st
         if (!firestore) return;
 
         try {
-            await addDoc(collection(firestore, `businesses/${params.businessId}/customers`), {
+            await addDoc(collection(firestore, `businesses/${businessId}/customers`), {
                 ...values,
-                businessId: params.businessId,
+                businessId: businessId,
                 createdAt: serverTimestamp(),
             });
             toast({
@@ -355,3 +358,5 @@ export default function BusinessDashboard({ params }: { params: { businessId: st
     </div>
   );
 }
+
+    
