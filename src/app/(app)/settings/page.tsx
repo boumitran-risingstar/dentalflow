@@ -68,7 +68,9 @@ export default function SettingsPage() {
       });
 
       // Update Auth profile
-      await updateProfile(user, { displayName: name });
+      if (user.displayName !== name) {
+        await updateProfile(user, { displayName: name });
+      }
 
       toast({
         title: 'Success',
@@ -94,18 +96,35 @@ export default function SettingsPage() {
         });
         return;
     }
+    if (!user) return;
+
     startImportTransition(async () => {
         try {
             const result = await importGoogleBusinessProfile({ url: gmbUrl });
-            if (result.name) {
-                setName(result.name);
+            
+            const newName = result.name || name;
+            const newPhoneNumber = result.phoneNumber || phoneNumber;
+
+            // Update state to reflect in UI
+            setName(newName);
+            setPhoneNumber(newPhoneNumber);
+
+            // Save to database
+            const userDocRef = doc(firestore, 'users', user.uid);
+            await updateDoc(userDocRef, {
+              displayName: newName,
+              displayName_lowercase: newName.toLowerCase(),
+              phoneNumber: newPhoneNumber,
+            });
+
+            // Update auth profile if name changed
+             if (user.displayName !== newName) {
+                await updateProfile(user, { displayName: newName });
             }
-            if (result.phoneNumber) {
-                setPhoneNumber(result.phoneNumber);
-            }
+
             toast({
                 title: 'Import Successful',
-                description: 'Profile fields have been populated. Please review and save.',
+                description: 'Your business profile has been imported and saved.',
             });
         } catch (error: any) {
             toast({
@@ -183,7 +202,7 @@ export default function SettingsPage() {
                 </div>
                 <Button onClick={handleImport} disabled={isImporting}>
                     {isImporting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-                    Import from Google
+                    Import & Save
                 </Button>
             </CardContent>
           </Card>
