@@ -13,21 +13,75 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { User, Palette, Bell } from 'lucide-react';
+import { User, Palette, Bell, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
+import { useUser, useFirestore } from '@/firebase';
+import { doc, updateDoc, getDoc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { updateProfile } from 'firebase/auth';
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const { user } = useUser();
+  const firestore = useFirestore();
+  const { toast } = useToast();
+
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-  }, []);
+    if (user) {
+      const userDocRef = doc(firestore, 'users', user.uid);
+      getDoc(userDocRef).then((docSnap) => {
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          setName(data.displayName || '');
+          setEmail(data.email || '');
+          setPhoneNumber(data.phoneNumber || '');
+        }
+      });
+    }
+  }, [user, firestore]);
+
+  const handleProfileSave = async () => {
+    if (!user) return;
+    setIsSaving(true);
+    try {
+      // Update Firestore
+      const userDocRef = doc(firestore, 'users', user.uid);
+      await updateDoc(userDocRef, {
+        displayName: name,
+        displayName_lowercase: name.toLowerCase(),
+        phoneNumber: phoneNumber,
+      });
+
+      // Update Auth profile
+      await updateProfile(user, { displayName: name });
+
+      toast({
+        title: 'Success',
+        description: 'Your profile has been updated.',
+      });
+    } catch (error: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: error.message || 'Failed to update profile.',
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
 
   if (!mounted) {
     return null;
@@ -62,13 +116,20 @@ export default function SettingsPage() {
             <CardContent className="space-y-4">
               <div className="grid gap-2">
                 <Label htmlFor="name">Name</Label>
-                <Input id="name" defaultValue="Dr. Jane Doe" />
+                <Input id="name" value={name} onChange={(e) => setName(e.target.value)} disabled={isSaving} />
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" defaultValue="jane.doe@dentalflow.com" />
+                <Input id="email" type="email" value={email} disabled />
               </div>
-              <Button>Save Changes</Button>
+               <div className="grid gap-2">
+                <Label htmlFor="phone">Phone Number</Label>
+                <Input id="phone" type="tel" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} disabled={isSaving}/>
+              </div>
+              <Button onClick={handleProfileSave} disabled={isSaving}>
+                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Save Changes
+              </Button>
             </CardContent>
           </Card>
         </TabsContent>

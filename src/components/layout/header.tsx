@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CircleUser, Menu, Search } from 'lucide-react';
 import { signOut } from 'firebase/auth';
+import { FormEvent, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -23,6 +24,7 @@ export default function Header() {
   const router = useRouter();
   const auth = useAuth();
   const { setIsLoggingOut } = useFirebase();
+  const [searchQuery, setSearchQuery] = useState('');
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -33,6 +35,13 @@ export default function Header() {
       console.error('Error signing out: ', error);
     } finally {
         setIsLoggingOut(false);
+    }
+  };
+
+  const handleSearch = (e: FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      router.push(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
 
@@ -55,14 +64,16 @@ export default function Header() {
       </div>
 
       <div className="flex items-center gap-4">
-        <div className="relative flex-1 md:grow-0">
+        <form onSubmit={handleSearch} className="relative flex-1 md:grow-0">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             type="search"
-            placeholder="Search..."
+            placeholder="Search by name or phone..."
             className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[320px]"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
           />
-        </div>
+        </form>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="secondary" size="icon" className="rounded-full">

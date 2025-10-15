@@ -51,6 +51,8 @@ export default function SignUpPage() {
         uid: user.uid,
         email: user.email,
         displayName: name,
+        displayName_lowercase: name.toLowerCase(),
+        phoneNumber: '',
         createdAt: serverTimestamp(),
       }, { merge: true });
 
