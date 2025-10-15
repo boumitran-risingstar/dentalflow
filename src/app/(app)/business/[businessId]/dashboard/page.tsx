@@ -440,7 +440,7 @@ export default function BusinessDashboard() {
                                         name="price"
                                         render={({ field }) => (
                                             <FormItem>
-                                                <FormLabel>Price (in INR)</FormLabel>
+                                                <FormLabel>Price</FormLabel>
                                                 <FormControl>
                                                     <Input type="number" placeholder="e.g., 49.99" {...field} />
                                                 </FormControl>
@@ -482,7 +482,7 @@ export default function BusinessDashboard() {
                                             <p className="text-sm text-muted-foreground">{item.type}</p>
                                         </div>
                                     </div>
-                                    <div className="font-semibold text-right">
+                                    <div className="font-semibold text-right font-sans">
                                         {item.price.toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
                                     </div>
                                 </div>
@@ -556,4 +556,6 @@ export default function BusinessDashboard() {
     </div>
   );
 }
+    
+
     
