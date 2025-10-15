@@ -4,9 +4,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useDoc, useMemoFirebase, useUser } from "@/firebase";
 import { doc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
-import { Box, Calendar, Loader2, PlusCircle, Tag, Users } from "lucide-react";
+import { Box, Calendar, Loader2, PlusCircle, Search, Tag, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Input } from "@/components/ui/input";
 
 // Placeholder data
 const placeholderProducts = [
@@ -88,6 +89,32 @@ export default function BusinessDashboard({ params }: { params: { businessId: st
                   </CardContent>
               </Card>
             </div>
+            <Card>
+              <CardHeader>
+                <CardTitle>Customers</CardTitle>
+                <CardDescription>Search for existing customers or add new ones.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                      <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                      <Input
+                          type="search"
+                          placeholder="Search customers..."
+                          className="pl-8"
+                      />
+                  </div>
+                  <Button variant="outline">
+                      <UserPlus className="mr-2 h-4 w-4" />
+                      Add Customer
+                  </Button>
+                </div>
+                 {/* Placeholder for search results or customer list */}
+                 <div className="text-center text-sm text-muted-foreground py-4">
+                    Customer list will appear here.
+                 </div>
+              </CardContent>
+            </Card>
              <Card>
                 <CardHeader className="flex flex-row items-center justify-between">
                     <div className="grid gap-2">
@@ -113,7 +140,7 @@ export default function BusinessDashboard({ params }: { params: { businessId: st
                                     </div>
                                 </div>
                                 <div className="font-semibold text-right">
-                                  ₹{item.price.toLocaleString('en-IN')}
+                                  ₹{(item.price / 100).toLocaleString('en-IN', { style: 'currency', currency: 'INR' })}
                                 </div>
                              </div>
                         ))}

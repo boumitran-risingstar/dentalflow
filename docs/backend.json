@@ -74,6 +74,21 @@
         "role": { "type": "string", "enum": ["Dentist", "Receptionist", "Technician"], "description": "The role of the staff member."}
       },
       "required": ["userId", "businessId", "role"]
+    },
+    "Customer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Customer",
+      "type": "object",
+      "description": "Represents a customer of a business. Can be an authenticated user or an external entry.",
+      "properties": {
+        "businessId": { "type": "string", "description": "The ID of the business this customer belongs to." },
+        "name": { "type": "string", "description": "The customer's full name." },
+        "email": { "type": "string", "format": "email", "description": "The customer's email address." },
+        "phoneNumber": { "type": "string", "description": "The customer's phone number." },
+        "userId": { "type": "string", "description": "The optional UID of the customer if they are a registered user of the app." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "The timestamp when the customer was added." }
+      },
+      "required": ["businessId", "name", "createdAt"]
     }
   },
   "auth": {
@@ -131,6 +146,16 @@
             "$ref": "#/backend/entities/StaffMember"
           },
           "description": "Stores staff members for a specific business."
+        }
+      },
+      {
+        "path": "/businesses/{businessId}/customers/{customerId}",
+        "definition": {
+          "entityName": "Customer",
+          "schema": {
+            "$ref": "#/backend/entities/Customer"
+          },
+          "description": "Stores customer information for a specific business."
         }
       }
     ],

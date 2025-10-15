@@ -12,3 +12,12 @@ export interface StaffMember {
     businessId: string;
     role: 'Dentist' | 'Receptionist' | 'Technician';
 }
+
+export interface Customer {
+    businessId: string;
+    name: string;
+    email?: string;
+    phoneNumber?: string;
+    userId?: string; // UID if they are an app user
+    createdAt: any; // Firestore serverTimestamp
+}
