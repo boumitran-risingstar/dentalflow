@@ -22,7 +22,7 @@ interface NavLink {
 
 const links: NavLink[] = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { href: '/appointments', label: 'Appointments', icon: Calendar },
+  // { href: '/appointments', label: 'Appointments', icon: Calendar },
 ];
 
 const bottomLinks: NavLink[] = [
