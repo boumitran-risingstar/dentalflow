@@ -271,8 +271,7 @@ function SettingsPageContent() {
 
   const handleLogoUpload = async (businessId: string): Promise<string | null> => {
     if (!croppedLogoBlob || !storage) return null;
-
-    setIsUploading(true);
+    
     try {
         const logoPath = `business-logos/${businessId}/logo.jpg`;
         const logoFileRef = storageRef(storage, logoPath);
@@ -293,14 +292,13 @@ function SettingsPageContent() {
             description: error.message || 'Could not upload business logo.',
         });
         return null;
-    } finally {
-        setIsUploading(false);
     }
   };
 
   const handleCreateBusiness = async (values: BusinessProfileFormValues) => {
     if (!user || !canCreateBusiness) return;
     
+    setIsUploading(true); // Set loading state for the whole process
     const fullAddress = [values.businessAddress1, values.businessAddress2, values.businessCity, values.businessPostalCode].filter(Boolean).join(', ');
 
     try {
@@ -308,6 +306,11 @@ function SettingsPageContent() {
         let logoUrl: string | null = null;
         if(croppedLogoBlob) {
             logoUrl = await handleLogoUpload(newBusinessDocRef.id);
+            if (logoUrl === null) {
+              // Logo upload failed, so we stop the process. The toast is shown in handleLogoUpload.
+              setIsUploading(false);
+              return;
+            }
         }
 
         await setDoc(newBusinessDocRef, {
@@ -334,8 +337,11 @@ function SettingsPageContent() {
             title: 'Error Creating Profile',
             description: error.message || 'Could not create business profile.',
         });
+    } finally {
+        setIsUploading(false); // Reset loading state at the very end
     }
   };
+
 
   const handleQualificationChange = (qualification: string) => {
     setQualifications(prev => 
@@ -824,5 +830,3 @@ export default function SettingsPage() {
         </Suspense>
     )
 }
-
-    
