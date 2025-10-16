@@ -272,48 +272,52 @@ function SettingsPageContent() {
 
   const handleCreateBusiness = async (values: BusinessProfileFormValues) => {
     if (!user || !canCreateBusiness) return;
-    
-    let logoUrl: string | null = null;
-    
-    if (croppedLogoBlob && storage) {
-        setIsUploading(true);
-        try {
-            const newBusinessDocId = doc(collection(firestore, 'businesses')).id;
-            const logoPath = `business-logos/${newBusinessDocId}/logo.jpg`;
-            const logoFileRef = storageRef(storage, logoPath);
-            const snapshot = await uploadBytes(logoFileRef, croppedLogoBlob);
-            logoUrl = await getDownloadURL(snapshot.ref);
-            toast({
-                title: "Logo Uploaded",
-                description: "Your business logo has been uploaded.",
-            });
-        } catch (error: any) {
-            toast({
-                variant: 'destructive',
-                title: 'Logo Upload Failed',
-                description: error.message || 'Could not upload business logo.',
-            });
-            setIsUploading(false);
-            return; // Stop if logo upload fails
-        } finally {
-            setIsUploading(false);
-        }
-    }
-    
-    const newBusinessDocRef = doc(collection(firestore, 'businesses'));
+
     const fullAddress = [values.businessAddress1, values.businessAddress2, values.businessCity, values.businessPostalCode].filter(Boolean).join(', ');
 
     try {
-        await setDoc(newBusinessDocRef, {
+        // Step 1: Create the business document (without logoUrl)
+        const newBusinessDocRef = await addDoc(collection(firestore, 'businesses'), {
             userId: user.uid,
             name: values.businessName,
             address: fullAddress,
             phoneNumber: values.businessPhone,
             email: values.businessEmail,
             category: values.businessCategory,
-            logoUrl: logoUrl,
             createdAt: serverTimestamp(),
         });
+        
+        const newBusinessId = newBusinessDocRef.id;
+
+        let logoUrl: string | null = null;
+        
+        // Step 2 & 3: If there's a logo, upload it using the new ID and get the URL.
+        if (croppedLogoBlob && storage) {
+            setIsUploading(true);
+            try {
+                const logoPath = `business-logos/${newBusinessId}/logo.jpg`;
+                const logoFileRef = storageRef(storage, logoPath);
+                const snapshot = await uploadBytes(logoFileRef, croppedLogoBlob);
+                logoUrl = await getDownloadURL(snapshot.ref);
+                toast({
+                    title: "Logo Uploaded",
+                    description: "Your business logo has been uploaded.",
+                });
+            } catch (error: any) {
+                toast({
+                    variant: 'destructive',
+                    title: 'Logo Upload Failed',
+                    description: `Business profile was created, but the logo upload failed. You can add it later. Error: ${error.message || 'Unknown error.'}`
+                });
+            } finally {
+                setIsUploading(false);
+            }
+        }
+
+        // Step 4: If we got a logo URL, update the business document.
+        if (logoUrl) {
+            await updateDoc(newBusinessDocRef, { logoUrl: logoUrl });
+        }
 
         toast({
             title: 'Business Profile Created',
@@ -603,187 +607,193 @@ function SettingsPageContent() {
                     </Tooltip>
                 </TooltipProvider>
 
-                 <DialogContent className="sm:max-w-md flex flex-col max-h-[90vh]">
-                     <DialogHeader>
-                        <DialogTitle>Create Business Profile</DialogTitle>
-                        <DialogDescription>
-                            Enter the details for your new business profile.
-                        </DialogDescription>
+                <DialogContent className="sm:max-w-md flex flex-col max-h-[90vh]">
+                    <DialogHeader>
+                    <DialogTitle>Create Business Profile</DialogTitle>
+                    <DialogDescription>
+                        Enter the details for your new business profile.
+                    </DialogDescription>
                     </DialogHeader>
                     <Form {...form}>
-                        <form id="create-business-form" onSubmit={form.handleSubmit(handleCreateBusiness)} className="space-y-4">
-                            <ScrollArea className="h-96">
-                                <div className="space-y-4 pr-6">
-                                    <div className="flex flex-col items-center gap-4 pt-4">
-                                        <div className="relative">
-                                            <Avatar className="h-24 w-24">
-                                                <AvatarImage src={croppedLogoPreview || undefined} />
-                                                <AvatarFallback>
-                                                    <Building2 className="h-10 w-10 text-muted-foreground" />
-                                                </AvatarFallback>
-                                            </Avatar>
-                                            <Button 
-                                                size="icon" 
-                                                type="button"
-                                                className="absolute bottom-0 right-0 rounded-full h-8 w-8"
-                                                onClick={() => logoFileInputRef.current?.click()}
-                                                disabled={isUploading}
-                                            >
-                                                {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
-                                                <span className="sr-only">Change Logo</span>
-                                            </Button>
-                                            <Input 
-                                                type="file" 
-                                                ref={logoFileInputRef}
-                                                className="hidden"
-                                                accept="image/png, image/jpeg"
-                                                onChange={handleLogoFileChange}
-                                                disabled={isUploading}
-                                            />
-                                        </div>
-                                        <p className="text-sm text-muted-foreground">Upload a 320x320 logo.</p>
+                    <form
+                        id="create-business-form"
+                        onSubmit={form.handleSubmit(handleCreateBusiness)}
+                        className="flex flex-col flex-auto min-h-0"
+                    >
+                        <ScrollArea className="flex-auto -mx-6">
+                            <div className="space-y-4 px-6">
+                                <div className="flex flex-col items-center gap-4 pt-4">
+                                    <div className="relative">
+                                        <Avatar className="h-24 w-24">
+                                            <AvatarImage src={croppedLogoPreview || undefined} />
+                                            <AvatarFallback>
+                                                <Building2 className="h-10 w-10 text-muted-foreground" />
+                                            </AvatarFallback>
+                                        </Avatar>
+                                        <Button 
+                                            size="icon" 
+                                            type="button"
+                                            className="absolute bottom-0 right-0 rounded-full h-8 w-8"
+                                            onClick={() => logoFileInputRef.current?.click()}
+                                            disabled={isUploading}
+                                        >
+                                            {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
+                                            <span className="sr-only">Change Logo</span>
+                                        </Button>
+                                        <Input 
+                                            type="file" 
+                                            ref={logoFileInputRef}
+                                            className="hidden"
+                                            accept="image/png, image/jpeg"
+                                            onChange={handleLogoFileChange}
+                                            disabled={isUploading}
+                                        />
                                     </div>
-                                    <FormField
-                                    control={form.control}
-                                    name="businessName"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                        <FormLabel>Business Name</FormLabel>
-                                        <FormControl>
-                                            <Input {...field} />
-                                        </FormControl>
-                                        <FormMessage />
-                                        </FormItem>
-                                    )}
-                                    />
-                                    <FormField
-                                    control={form.control}
-                                    name="businessCategory"
-                                    render={({ field }) => (
-                                        <FormItem className="space-y-3">
-                                        <FormLabel>Business Category</FormLabel>
-                                        <FormControl>
-                                            <RadioGroup
-                                            onValueChange={field.onChange}
-                                            defaultValue={field.value}
-                                            className="flex flex-col space-y-1"
-                                            >
-                                            <FormItem className="flex items-center space-x-3 space-y-0">
-                                                <FormControl>
-                                                <RadioGroupItem value="Dental Clinic" />
-                                                </FormControl>
-                                                <FormLabel className="font-normal">
-                                                Dental Clinic
-                                                </FormLabel>
-                                            </FormItem>
-                                            <FormItem className="flex items-center space-x-3 space-y-0">
-                                                <FormControl>
-                                                <RadioGroupItem value="Dental Lab" />
-                                                </FormControl>
-                                                <FormLabel className="font-normal">
-                                                Dental Lab
-                                                </FormLabel>
-                                            </FormItem>
-                                            </RadioGroup>
-                                        </FormControl>
-                                        <FormMessage />
-                                        </FormItem>
-                                    )}
-                                    />
-                                    <FormField
-                                    control={form.control}
-                                    name="businessAddress1"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                        <FormLabel>Address Line 1</FormLabel>
-                                        <FormControl>
-                                            <Input {...field} />
-                                        </FormControl>
-                                        <FormMessage />
-                                        </FormItem>
-                                    )}
-                                    />
-                                    <FormField
-                                    control={form.control}
-                                    name="businessAddress2"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                        <FormLabel>Address Line 2</FormLabel>
-                                        <FormControl>
-                                            <Input {...field} />
-                                        </FormControl>
-                                        <FormMessage />
-                                        </FormItem>
-                                    )}
-                                    />
-                                    <div className="grid grid-cols-2 gap-4">
-                                    <FormField
-                                        control={form.control}
-                                        name="businessCity"
-                                        render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>City</FormLabel>
-                                            <FormControl>
-                                            <Input {...field} />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                        )}
-                                    />
-                                    <FormField
-                                        control={form.control}
-                                        name="businessPostalCode"
-                                        render={({ field }) => (
-                                        <FormItem>
-                                            <FormLabel>Postal Code</FormLabel>
-                                            <FormControl>
-                                            <Input {...field} />
-                                            </FormControl>
-                                            <FormMessage />
-                                        </FormItem>
-                                        )}
-                                    />
-                                    </div>
-                                    <FormField
-                                    control={form.control}
-                                    name="businessPhone"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                        <FormLabel>Business Phone</FormLabel>
-                                        <FormControl>
-                                            <Input type="tel" {...field} />
-                                        </FormControl>
-                                        <FormMessage />
-                                        </FormItem>
-                                    )}
-                                    />
-                                    <FormField
-                                    control={form.control}
-                                    name="businessEmail"
-                                    render={({ field }) => (
-                                        <FormItem>
-                                        <FormLabel>Business Email</FormLabel>
-                                        <FormControl>
-                                            <Input type="email" {...field} />
-                                        </FormControl>
-                                        <FormMessage />
-                                        </FormItem>
-                                    )}
-                                    />
+                                    <p className="text-sm text-muted-foreground">Upload a 320x320 logo.</p>
                                 </div>
-                            </ScrollArea>
-                            <DialogFooter className="pt-4">
-                                <DialogClose asChild>
-                                    <Button type="button" variant="secondary" onClick={resetBusinessDialog}>
-                                        Cancel
-                                    </Button>
-                                </DialogClose>
-                                <Button type="submit" form="create-business-form" disabled={isCreatingBusiness || isUploading}>
-                                    {(isCreatingBusiness || isUploading) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                    Create Profile
+                                <FormField
+                                control={form.control}
+                                name="businessName"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Business Name</FormLabel>
+                                    <FormControl>
+                                        <Input {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                                />
+                                <FormField
+                                control={form.control}
+                                name="businessCategory"
+                                render={({ field }) => (
+                                    <FormItem className="space-y-3">
+                                    <FormLabel>Business Category</FormLabel>
+                                    <FormControl>
+                                        <RadioGroup
+                                        onValueChange={field.onChange}
+                                        defaultValue={field.value}
+                                        className="flex flex-col space-y-1"
+                                        >
+                                        <FormItem className="flex items-center space-x-3 space-y-0">
+                                            <FormControl>
+                                            <RadioGroupItem value="Dental Clinic" />
+                                            </FormControl>
+                                            <FormLabel className="font-normal">
+                                            Dental Clinic
+                                            </FormLabel>
+                                        </FormItem>
+                                        <FormItem className="flex items-center space-x-3 space-y-0">
+                                            <FormControl>
+                                            <RadioGroupItem value="Dental Lab" />
+                                            </FormControl>
+                                            <FormLabel className="font-normal">
+                                            Dental Lab
+                                            </FormLabel>
+                                        </FormItem>
+                                        </RadioGroup>
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                                />
+                                <FormField
+                                control={form.control}
+                                name="businessAddress1"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Address Line 1</FormLabel>
+                                    <FormControl>
+                                        <Input {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                                />
+                                <FormField
+                                control={form.control}
+                                name="businessAddress2"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Address Line 2</FormLabel>
+                                    <FormControl>
+                                        <Input {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                                />
+                                <div className="grid grid-cols-2 gap-4">
+                                <FormField
+                                    control={form.control}
+                                    name="businessCity"
+                                    render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>City</FormLabel>
+                                        <FormControl>
+                                        <Input {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                    )}
+                                />
+                                <FormField
+                                    control={form.control}
+                                    name="businessPostalCode"
+                                    render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel>Postal Code</FormLabel>
+                                        <FormControl>
+                                        <Input {...field} />
+                                        </FormControl>
+                                        <FormMessage />
+                                    </FormItem>
+                                    )}
+                                />
+                                </div>
+                                <FormField
+                                control={form.control}
+                                name="businessPhone"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Business Phone</FormLabel>
+                                    <FormControl>
+                                        <Input type="tel" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                                />
+                                <FormField
+                                control={form.control}
+                                name="businessEmail"
+                                render={({ field }) => (
+                                    <FormItem>
+                                    <FormLabel>Business Email</FormLabel>
+                                    <FormControl>
+                                        <Input type="email" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                    </FormItem>
+                                )}
+                                />
+                            </div>
+                        </ScrollArea>
+
+                        <DialogFooter className="mt-4 flex-shrink-0">
+                            <DialogClose asChild>
+                                <Button type="button" variant="secondary" onClick={resetBusinessDialog} tabIndex={-1}>
+                                    Cancel
                                 </Button>
-                            </DialogFooter>
-                        </form>
+                            </DialogClose>
+                            <Button type="submit" form="create-business-form" disabled={isCreatingBusiness || isUploading} tabIndex={-1}>
+                                {(isCreatingBusiness || isUploading) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                Create Profile
+                            </Button>
+                        </DialogFooter>
+
+                    </form>
                     </Form>
                 </DialogContent>
             </Dialog>
