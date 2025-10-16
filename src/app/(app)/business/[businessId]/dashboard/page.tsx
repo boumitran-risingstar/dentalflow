@@ -276,47 +276,54 @@ export default function BusinessDashboard() {
         // 1. Find user by email
         const usersRef = collection(firestore, 'users');
         const userQuery = query(usersRef, where('email', '==', values.email), limit(1));
-        const userSnapshot = await getDocs(userQuery);
-
-        if (userSnapshot.empty) {
-            toast({ variant: 'destructive', title: 'User not found', description: `No user with email ${values.email} exists in the system.` });
-            return;
-        }
-
-        const staffUser = userSnapshot.docs[0].data() as UserProfile;
-
-        // 2. Check if user is already a staff member
-        if (staff?.some(s => s.userId === staffUser.uid)) {
-             toast({ variant: 'destructive', title: 'User is already a staff member', description: `${staffUser.displayName} is already on your staff.` });
-            return;
-        }
         
-        // 3. Add staff member
-        const staffCollectionRef = collection(firestore, `businesses/${businessId}/staff`);
-        const newStaffMemberData = {
-            userId: staffUser.uid,
-            businessId: businessId,
-            role: values.role,
-            createdAt: serverTimestamp(),
-        };
+        try {
+            const userSnapshot = await getDocs(userQuery);
 
-        addDoc(staffCollectionRef, newStaffMemberData)
-            .then(() => {
-                toast({
-                    title: 'Staff Member Added',
-                    description: `${staffUser.displayName} has been added to your staff as a ${values.role}.`,
-                });
-                staffForm.reset();
-                setIsStaffDialogOpen(false);
-            })
-            .catch(async (serverError) => {
-                const permissionError = new FirestorePermissionError({
-                    path: staffCollectionRef.path,
-                    operation: 'create',
-                    requestResourceData: { ...newStaffMemberData, createdAt: new Date().toISOString() }, // Approximate timestamp
-                });
-                errorEmitter.emit('permission-error', permissionError);
+            if (userSnapshot.empty) {
+                toast({ variant: 'destructive', title: 'User not found', description: `No user with email ${values.email} exists in the system.` });
+                return;
+            }
+
+            const staffUser = userSnapshot.docs[0].data() as UserProfile;
+
+            // 2. Check if user is already a staff member
+            if (staff?.some(s => s.userId === staffUser.uid)) {
+                toast({ variant: 'destructive', title: 'User is already a staff member', description: `${staffUser.displayName} is already on your staff.` });
+                return;
+            }
+            
+            // 3. Add staff member
+            const staffCollectionRef = collection(firestore, `businesses/${businessId}/staff`);
+            const newStaffMemberData = {
+                userId: staffUser.uid,
+                businessId: businessId,
+                role: values.role,
+                createdAt: serverTimestamp(),
+            };
+
+            await addDoc(staffCollectionRef, newStaffMemberData);
+            
+            toast({
+                title: 'Staff Member Added',
+                description: `${staffUser.displayName} has been added to your staff as a ${values.role}.`,
             });
+            staffForm.reset();
+            setIsStaffDialogOpen(false);
+            
+        } catch (serverError) {
+             const permissionError = new FirestorePermissionError({
+                path: `businesses/${businessId}/staff`,
+                operation: 'create',
+                requestResourceData: { 
+                    userId: "USER_ID_LOOKUP_FAILED", // Placeholder
+                    businessId: businessId,
+                    role: values.role,
+                    createdAt: new Date().toISOString()
+                },
+            });
+            errorEmitter.emit('permission-error', permissionError);
+        }
     };
 
 
