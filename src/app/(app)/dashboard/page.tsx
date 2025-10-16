@@ -3,6 +3,7 @@
 import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from '@/firebase';
 import { collection, query, where, doc, Timestamp } from 'firebase/firestore';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2, Building2, ArrowRight, Briefcase } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -41,128 +42,132 @@ export default function Dashboard() {
                 </p>
             </div>
       </div>
-
-       <div className="grid gap-8">
-        <div>
-            <h2 className="text-xl font-semibold mb-4">Your Businesses</h2>
-            {isLoading ? (
-            <div className="flex justify-center items-center h-40">
-                <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            </div>
-            ) : businesses && businesses.length > 0 ? (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                {businesses.map((business) => (
-                <Link href={`/business/${business.id}/dashboard`} key={business.id} className="group">
-                    <Card className="h-full flex flex-col transition-all duration-200 group-hover:border-primary group-hover:shadow-md">
-                        <CardHeader>
-                            <div className="flex justify-between items-start">
-                                <CardTitle>{business.name}</CardTitle>
-                                <Building2 className="h-5 w-5 text-muted-foreground" />
-                            </div>
-                            <CardDescription>{business.category}</CardDescription>
-                        </CardHeader>
-                        <CardContent className="flex-grow">
-                        <p className="text-sm text-muted-foreground line-clamp-2">{business.address}</p>
-                        </CardContent>
-                        <div className="p-6 pt-0 flex justify-end">
-                            <ArrowRight className="h-5 w-5 text-muted-foreground transition-transform duration-200 group-hover:translate-x-1" />
-                        </div>
-                    </Card>
-                </Link>
-                ))}
-            </div>
-            ) : (
-            <div className="flex flex-col items-center justify-center text-center h-40 rounded-lg border border-dashed">
-                <Building2 className="h-10 w-10 text-muted-foreground mb-2" />
-                <p className="text-lg font-semibold">No businesses found</p>
-                <p className="text-sm text-muted-foreground">
-                Create a business profile in the settings to get started.
-                </p>
-                <Button variant="link" asChild>
-                    <Link href="/settings">Go to Settings</Link>
-                </Button>
-            </div>
-            )}
+      
+      {isLoading ? (
+        <div className="flex justify-center items-center h-64">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      ) : (
+       <div className="grid gap-6 lg:grid-cols-3">
+        <div className="lg:col-span-2 grid gap-6">
+             <Card>
+                <CardHeader>
+                    <CardTitle>Your Businesses</CardTitle>
+                    <CardDescription>Manage your business profiles from here.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    {businesses && businesses.length > 0 ? (
+                    <div className="grid gap-4 md:grid-cols-2">
+                        {businesses.map((business) => (
+                        <Link href={`/business/${business.id}/dashboard`} key={business.id} className="group">
+                            <Card className="h-full flex flex-col transition-all duration-200 group-hover:border-primary group-hover:shadow-md">
+                                <CardHeader>
+                                    <div className="flex justify-between items-start">
+                                        <CardTitle>{business.name}</CardTitle>
+                                        <Building2 className="h-5 w-5 text-muted-foreground" />
+                                    </div>
+                                    <CardDescription>{business.category}</CardDescription>
+                                </CardHeader>
+                                <CardContent className="flex-grow">
+                                <p className="text-sm text-muted-foreground line-clamp-2">{business.address}</p>
+                                </CardContent>
+                                <div className="p-6 pt-0 flex justify-end">
+                                    <ArrowRight className="h-5 w-5 text-muted-foreground transition-transform duration-200 group-hover:translate-x-1" />
+                                </div>
+                            </Card>
+                        </Link>
+                        ))}
+                    </div>
+                    ) : (
+                    <div className="flex flex-col items-center justify-center text-center h-40 rounded-lg border border-dashed">
+                        <Building2 className="h-10 w-10 text-muted-foreground mb-2" />
+                        <p className="text-lg font-semibold">No businesses found</p>
+                        <p className="text-sm text-muted-foreground">
+                        Create a business profile in the settings to get started.
+                        </p>
+                        <Button variant="link" asChild>
+                            <Link href="/settings">Go to Settings</Link>
+                        </Button>
+                    </div>
+                    )}
+                </CardContent>
+             </Card>
         </div>
 
-        <div>
-            <h2 className="text-xl font-semibold mb-4">Active Employment</h2>
-             {isLoading ? (
-                <div className="flex justify-center items-center h-40">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                </div>
-            ) : activeEmployments.length > 0 ? (
-                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    {activeEmployments.map((job, index) => (
-                         <Card key={`${job.businessId}-${index}`} className="flex flex-col">
-                            <CardHeader>
-                                <div className="flex justify-between items-start">
-                                    <CardTitle className="text-lg">{job.businessName}</CardTitle>
-                                    <Briefcase className="h-5 w-5 text-muted-foreground" />
+        <div className="lg:col-span-1 grid auto-rows-max gap-6">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Employment History</CardTitle>
+                    <CardDescription>Your work experience at a glance.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Tabs defaultValue="active">
+                        <TabsList className="grid w-full grid-cols-2">
+                            <TabsTrigger value="active">Active</TabsTrigger>
+                            <TabsTrigger value="past">Past</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="active" className="mt-4">
+                            {activeEmployments.length > 0 ? (
+                                <div className="space-y-4">
+                                    {activeEmployments.map((job, index) => (
+                                        <div key={`${job.businessId}-${index}`} className="p-4 border rounded-lg">
+                                            <div className="flex justify-between items-start">
+                                                <h3 className="font-semibold text-base">{job.businessName}</h3>
+                                                <Briefcase className="h-5 w-5 text-muted-foreground" />
+                                            </div>
+                                            <p className="text-sm text-muted-foreground">{job.role}</p>
+                                            {job.startDate && (
+                                                <p className="text-xs text-muted-foreground mt-1">
+                                                    Started {formatDistanceToNow(job.startDate instanceof Timestamp ? job.startDate.toDate() : new Date(job.startDate), { addSuffix: true })}
+                                                </p>
+                                            )}
+                                        </div>
+                                    ))}
                                 </div>
-                                <CardDescription>{job.role}</CardDescription>
-                            </CardHeader>
-                             <CardContent className="flex-grow">
-                                {job.startDate && (
+                            ) : (
+                                <div className="flex flex-col items-center justify-center text-center py-8">
+                                    <Briefcase className="h-8 w-8 text-muted-foreground mb-2" />
+                                    <p className="font-semibold">No Active Employment</p>
                                     <p className="text-sm text-muted-foreground">
-                                        Started {formatDistanceToNow(job.startDate instanceof Timestamp ? job.startDate.toDate() : new Date(job.startDate), { addSuffix: true })}
+                                        Current roles will appear here.
                                     </p>
-                                )}
-                            </CardContent>
-                         </Card>
-                    ))}
-                 </div>
-            ) : (
-                <div className="flex flex-col items-center justify-center text-center h-40 rounded-lg border border-dashed">
-                    <Briefcase className="h-10 w-10 text-muted-foreground mb-2" />
-                    <p className="text-lg font-semibold">No Active Employment</p>
-                    <p className="text-sm text-muted-foreground">
-                        Your current roles at various businesses will appear here.
-                    </p>
-                </div>
-            )}
-        </div>
-        
-        <div>
-            <h2 className="text-xl font-semibold mb-4">Past Employment</h2>
-             {isLoading ? (
-                <div className="flex justify-center items-center h-40">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                </div>
-            ) : pastEmployments.length > 0 ? (
-                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    {pastEmployments.map((job, index) => (
-                         <Card key={`${job.businessId}-${index}`} className="flex flex-col bg-muted/40">
-                            <CardHeader>
-                                <div className="flex justify-between items-start">
-                                    <CardTitle className="text-lg">{job.businessName}</CardTitle>
-                                    <Briefcase className="h-5 w-5 text-muted-foreground" />
                                 </div>
-                                <CardDescription>{job.role}</CardDescription>
-                            </CardHeader>
-                             <CardContent className="flex-grow">
-                                {job.startDate && job.endDate && (
+                            )}
+                        </TabsContent>
+                         <TabsContent value="past" className="mt-4">
+                            {pastEmployments.length > 0 ? (
+                                <div className="space-y-4">
+                                    {pastEmployments.map((job, index) => (
+                                        <div key={`${job.businessId}-${index}`} className="p-4 border rounded-lg bg-muted/40">
+                                            <div className="flex justify-between items-start">
+                                                <h3 className="font-semibold text-base">{job.businessName}</h3>
+                                                <Briefcase className="h-5 w-5 text-muted-foreground" />
+                                            </div>
+                                            <p className="text-sm text-muted-foreground">{job.role}</p>
+                                            {job.startDate && job.endDate && (
+                                                <p className="text-xs text-muted-foreground mt-1">
+                                                    {format(job.startDate instanceof Timestamp ? job.startDate.toDate() : new Date(job.startDate), "MMM yyyy")} - {format(job.endDate instanceof Timestamp ? job.endDate.toDate() : new Date(job.endDate), "MMM yyyy")}
+                                                </p>
+                                            )}
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                 <div className="flex flex-col items-center justify-center text-center py-8">
+                                    <Briefcase className="h-8 w-8 text-muted-foreground mb-2" />
+                                    <p className="font-semibold">No Past Employment</p>
                                     <p className="text-sm text-muted-foreground">
-                                        {format(job.startDate instanceof Timestamp ? job.startDate.toDate() : new Date(job.startDate), "MMM yyyy")} - {format(job.endDate instanceof Timestamp ? job.endDate.toDate() : new Date(job.endDate), "MMM yyyy")}
+                                        Previous roles will appear here.
                                     </p>
-                                )}
-                            </CardContent>
-                         </Card>
-                    ))}
-                 </div>
-            ) : (
-                <div className="flex flex-col items-center justify-center text-center h-40 rounded-lg border border-dashed">
-                    <Briefcase className="h-10 w-10 text-muted-foreground mb-2" />
-                    <p className="text-lg font-semibold">No Past Employment</p>
-                    <p className="text-sm text-muted-foreground">
-                        Your previous roles will appear here once they end.
-                    </p>
-                </div>
-            )}
+                                </div>
+                            )}
+                        </TabsContent>
+                    </Tabs>
+                </CardContent>
+            </Card>
         </div>
       </div>
+    )}
     </div>
   );
 }
-
-    
