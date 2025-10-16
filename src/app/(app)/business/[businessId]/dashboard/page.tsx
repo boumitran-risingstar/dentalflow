@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useDoc, useMemoFirebase, useUser, useCollection, WithId, errorEmitter, FirestorePermissionError, useAuth } from "@/firebase";
+import { useDoc, useMemoFirebase, useUser, useCollection, WithId, errorEmitter, FirestorePermissionError } from "@/firebase";
 import { doc, collection, query, addDoc, serverTimestamp, Timestamp, where, getDocs, limit, updateDoc, arrayUnion, deleteDoc, writeBatch, getDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import { Box, Calendar as CalendarIcon, Loader2, PlusCircle, Search, Sparkles, Tag, UserPlus, UserX, Trash2, Edit } from "lucide-react";
@@ -26,9 +26,7 @@ import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Appointment, StaffMember, UserProfile, Customer } from "@/lib/types";
-import { sendPasswordResetEmail } from "firebase/auth";
-import { createUser } from "@/firebase/auth/create-user";
-import { setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { inviteCustomer } from "@/app/actions/invite-customer";
 
 
 const customerFormSchema = z.object({
@@ -71,7 +69,6 @@ export default function BusinessDashboard() {
     const params = useParams();
     const businessId = params.businessId as string;
     const { user } = useUser();
-    const auth = useAuth();
     const firestore = useFirestore();
     const { toast } = useToast();
     const [isCustomerDialogOpen, setIsCustomerDialogOpen] = useState(false);
@@ -224,68 +221,39 @@ export default function BusinessDashboard() {
     };
 
     const handleAddCustomer = async (values: CustomerFormValues) => {
-        if (!firestore || !user || !auth || !values.email) {
+        if (!user || !values.email) {
             toast({ variant: 'destructive', title: 'Email required', description: 'An email is required to invite a new user.' });
             return;
         }
 
         try {
-            // Step 1: Check if a user with this email already exists in Firebase Auth
-            const userQuery = query(collection(firestore, 'users'), where('email', '==', values.email), limit(1));
-            const querySnapshot = await getDocs(userQuery);
-            if (!querySnapshot.empty) {
-                toast({ variant: 'destructive', title: 'User already exists', description: 'A user with this email address is already registered.' });
-                return;
-            }
-
-            // Step 2: Create the user in Firebase Auth without a password
-            const createdUser = await createUser({ email: values.email, displayName: values.name });
-            if (!createdUser) {
-                throw new Error("Failed to create user account.");
-            }
-
-            // Step 3: Create the user profile in Firestore
-            const userProfileRef = doc(firestore, 'users', createdUser.uid);
-            setDocumentNonBlocking(userProfileRef, {
-                uid: createdUser.uid,
-                email: values.email,
-                displayName: values.name,
-                displayName_lowercase: values.name.toLowerCase(),
-                phoneNumber: values.phoneNumber || '',
-                createdAt: serverTimestamp(),
-            }, { merge: true });
-            
-            // Step 4: Add them to the business's customer list
-            await addDoc(collection(firestore, `businesses/${businessId}/customers`), {
-                ...values,
-                userId: createdUser.uid, // Link to the auth user
+            const result = await inviteCustomer({
+                inviterUid: user.uid,
                 businessId: businessId,
-                createdAt: serverTimestamp(),
-                createdBy: user.uid,
+                customer: {
+                    name: values.name,
+                    email: values.email,
+                    phoneNumber: values.phoneNumber || '',
+                }
             });
 
-            // Step 5: Send password reset email to have them set their password
-            await sendPasswordResetEmail(auth, values.email);
-
-            toast({
-                title: 'Customer Invited',
-                description: `${values.name} has been added and an invitation email to set their password has been sent.`,
-            });
-
-            closeCustomerDialog();
+            if (result.success) {
+                toast({
+                    title: 'Customer Invited',
+                    description: `${values.name} has been added and an invitation email to set their password has been sent.`,
+                });
+                closeCustomerDialog();
+            } else {
+                throw new Error(result.error || 'An unknown error occurred.');
+            }
 
         } catch (error: any) {
             console.error("Error adding and inviting customer:", error);
-            const permissionError = new FirestorePermissionError({
-                path: `businesses/${businessId}/customers or users`,
-                operation: 'create',
-                requestResourceData: values,
-            });
-            errorEmitter.emit('permission-error', permissionError);
+            // This client-side toast is a fallback. The server action should ideally return a structured error.
             toast({
                 variant: 'destructive',
                 title: 'Error Inviting Customer',
-                description: error.message || 'Could not invite customer. They may already have an account.',
+                description: error.message || 'Could not invite customer.',
             });
         }
     };
@@ -653,7 +621,7 @@ export default function BusinessDashboard() {
                                             <FormItem>
                                                 <FormLabel>Email Address</FormLabel>
                                                 <FormControl>
-                                                    <Input placeholder="john.doe@example.com" {...field} />
+                                                    <Input placeholder="john.doe@example.com" {...field} disabled={!!editingCustomer} />
                                                 </FormControl>
                                                 {!editingCustomer && (
                                                     <FormDescription>

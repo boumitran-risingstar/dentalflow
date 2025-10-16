@@ -11,6 +11,7 @@ interface CreateUserParams {
 /**
  * Creates a new Firebase user using the Admin SDK.
  * This is a server-side operation.
+ * @deprecated This function is being replaced by more specific server actions like inviteCustomer.
  */
 export async function createUser(params: CreateUserParams) {
     try {
@@ -19,12 +20,11 @@ export async function createUser(params: CreateUserParams) {
         const userRecord = await auth.createUser({
             email: params.email,
             displayName: params.displayName,
-            emailVerified: false, // User will verify via password reset link
+            emailVerified: true, // Assuming email is verified via invite link
         });
         return userRecord;
     } catch (error: any) {
         console.error("Error creating user:", error);
-        // It's often useful to re-throw or handle the error in a specific way
         if (error.code === 'auth/email-already-exists') {
             throw new Error('A user with this email address already exists.');
         }
