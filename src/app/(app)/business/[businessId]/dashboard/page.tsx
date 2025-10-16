@@ -230,9 +230,10 @@ export default function BusinessDashboard() {
     
             if (values.email && !userExists) {
                 const actionCodeSettings = {
-                    url: `${window.location.origin}/login`,
+                    url: `${window.location.origin}/verify-email`,
                     handleCodeInApp: true,
                 };
+                window.localStorage.setItem('emailForSignIn', values.email);
                 await sendSignInLinkToEmail(auth, values.email, actionCodeSettings);
                 toastDescription += ' An invitation email has been sent to them.';
             }
