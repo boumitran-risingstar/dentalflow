@@ -8,7 +8,14 @@ export interface UserProfile {
     profession?: string;
     qualification?: string[];
     dciRegistrationNumber?: string;
+    employmentHistory?: EmploymentRecord[];
     createdAt: any; // Firestore serverTimestamp
+}
+
+export interface EmploymentRecord {
+    businessId: string;
+    businessName: string;
+    role: string;
 }
 
 export interface StaffMember {

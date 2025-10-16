@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDoc, useMemoFirebase, useUser, useCollection, WithId, errorEmitter, FirestorePermissionError } from "@/firebase";
-import { doc, collection, query, addDoc, serverTimestamp, Timestamp, where, getDocs, limit } from "firebase/firestore";
+import { doc, collection, query, addDoc, serverTimestamp, Timestamp, where, getDocs, limit, updateDoc, arrayUnion } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import { Box, Calendar as CalendarIcon, Loader2, PlusCircle, Search, Sparkles, Tag, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -271,9 +271,8 @@ export default function BusinessDashboard() {
     };
 
     const handleAddStaff = async (values: StaffFormValues) => {
-        if (!firestore) return;
+        if (!firestore || !business) return;
         
-        // 1. Find user by email
         const usersRef = collection(firestore, 'users');
         const userQuery = query(usersRef, where('email', '==', values.email), limit(1));
         
@@ -286,14 +285,13 @@ export default function BusinessDashboard() {
             }
 
             const staffUser = userSnapshot.docs[0].data() as UserProfile;
+            const staffUserDocRef = userSnapshot.docs[0].ref;
 
-            // 2. Check if user is already a staff member
             if (staff?.some(s => s.userId === staffUser.uid)) {
                 toast({ variant: 'destructive', title: 'User is already a staff member', description: `${staffUser.displayName} is already on your staff.` });
                 return;
             }
             
-            // 3. Add staff member
             const staffCollectionRef = collection(firestore, `businesses/${businessId}/staff`);
             const newStaffMemberData = {
                 userId: staffUser.uid,
@@ -301,8 +299,17 @@ export default function BusinessDashboard() {
                 role: values.role,
                 createdAt: serverTimestamp(),
             };
-
             await addDoc(staffCollectionRef, newStaffMemberData);
+
+            const employmentRecord = {
+                businessId: businessId,
+                businessName: business.name,
+                role: values.role,
+            };
+
+            await updateDoc(staffUserDocRef, {
+                employmentHistory: arrayUnion(employmentRecord)
+            });
             
             toast({
                 title: 'Staff Member Added',

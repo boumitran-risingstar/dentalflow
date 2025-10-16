@@ -34,7 +34,20 @@
           "items": { "type": "string" },
           "description": "The user's educational qualifications."
         },
-        "dciRegistrationNumber": { "type": "string", "description": "The user's DCI registration number." }
+        "dciRegistrationNumber": { "type": "string", "description": "The user's DCI registration number." },
+        "employmentHistory": {
+          "type": "array",
+          "description": "A history of the user's employment at different businesses.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "businessId": { "type": "string" },
+              "businessName": { "type": "string" },
+              "role": { "type": "string" }
+            },
+            "required": ["businessId", "businessName", "role"]
+          }
+        }
       },
       "required": ["uid", "email", "displayName", "displayName_lowercase", "createdAt"]
     },
