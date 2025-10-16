@@ -240,7 +240,7 @@ export default function BusinessDashboard() {
             if (result.success) {
                 toast({
                     title: 'Customer Invited',
-                    description: `${values.name} has been added and an invitation email to set their password has been sent.`,
+                    description: `${values.name} has been added. They will receive an email to set their password.`,
                 });
                 closeCustomerDialog();
             } else {
