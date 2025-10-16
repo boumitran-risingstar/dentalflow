@@ -1,8 +1,8 @@
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useDoc, useMemoFirebase, useUser, useCollection } from "@/firebase";
-import { doc, collection, query, addDoc, serverTimestamp, Timestamp } from "firebase/firestore";
+import { useDoc, useMemoFirebase, useUser, useCollection, WithId } from "@/firebase";
+import { doc, collection, query, addDoc, serverTimestamp, Timestamp, where, getDocs, limit } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import { Box, Calendar as CalendarIcon, Loader2, PlusCircle, Search, Sparkles, Tag, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { useState, useTransition } from "react";
+import { useState, useTransition, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useParams } from "next/navigation";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -24,13 +24,7 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Appointment } from "@/lib/types";
-
-const placeholderStaff = [
-    { name: 'Dr. Emily Carter', role: 'Dentist' },
-    { name: 'David Lee', role: 'Receptionist' },
-    { name: 'Sarah Chen', role: 'Technician' },
-];
+import { Appointment, StaffMember, UserProfile } from "@/lib/types";
 
 const customerFormSchema = z.object({
     name: z.string().min(2, { message: "Name must be at least 2 characters." }),
@@ -60,6 +54,13 @@ const appointmentFormSchema = z.object({
 
 type AppointmentFormValues = z.infer<typeof appointmentFormSchema>;
 
+const staffFormSchema = z.object({
+    email: z.string().email({ message: "Invalid email address." }),
+    role: z.enum(["Dentist", "Receptionist", "Technician"], { required_error: "Please select a role." }),
+});
+
+type StaffFormValues = z.infer<typeof staffFormSchema>;
+
 
 export default function BusinessDashboard() {
     const params = useParams();
@@ -70,7 +71,10 @@ export default function BusinessDashboard() {
     const [isCustomerDialogOpen, setIsCustomerDialogOpen] = useState(false);
     const [isProductDialogOpen, setIsProductDialogOpen] = useState(false);
     const [isAppointmentDialogOpen, setIsAppointmentDialogOpen] = useState(false);
+    const [isStaffDialogOpen, setIsStaffDialogOpen] = useState(false);
     const [isGeneratingDesc, startGeneratingDesc] = useTransition();
+    const [staffDetails, setStaffDetails] = useState<WithId<UserProfile>[]>([]);
+    const [isLoadingStaffDetails, setIsLoadingStaffDetails] = useState(false);
 
     const businessRef = useMemoFirebase(
         () => (firestore ? doc(firestore, 'businesses', businessId) : null),
@@ -98,6 +102,12 @@ export default function BusinessDashboard() {
     );
     const { data: appointments, isLoading: isLoadingAppointments } = useCollection<Appointment>(appointmentsQuery);
 
+    const staffQuery = useMemoFirebase(
+        () => (firestore ? collection(firestore, `businesses/${businessId}/staff`) : null),
+        [firestore, businessId]
+    );
+    const { data: staff, isLoading: isLoadingStaff } = useCollection<StaffMember>(staffQuery);
+
     const upcomingAppointments = appointments
         ?.map(appt => ({...appt, dateTime: (appt.dateTime as Timestamp).toDate()}))
         .filter(appt => appt.dateTime > new Date())
@@ -105,6 +115,37 @@ export default function BusinessDashboard() {
         .slice(0, 4);
     
     const isOwner = user && business && user.uid === business.userId;
+
+    useEffect(() => {
+        if (staff && staff.length > 0) {
+            setIsLoadingStaffDetails(true);
+            const staffUserIds = staff.map(s => s.userId);
+            const usersRef = collection(firestore, 'users');
+            const q = query(usersRef, where('uid', 'in', staffUserIds));
+
+            getDocs(q).then(userDocs => {
+                const userProfiles = userDocs.docs.map(d => ({ id: d.id, ...d.data() } as WithId<UserProfile>));
+                
+                const detailedStaff = staff.map(staffMember => {
+                    const userProfile = userProfiles.find(up => up.uid === staffMember.userId);
+                    return {
+                        ...(userProfile || { id: staffMember.userId, displayName: 'Unknown User' }),
+                        role: staffMember.role,
+                    };
+                });
+                
+                // This is a bit of a hack to get the role into the UserProfile-like object for display
+                setStaffDetails(detailedStaff as any);
+                setIsLoadingStaffDetails(false);
+            }).catch(e => {
+                console.error("Error fetching staff details:", e);
+                setIsLoadingStaffDetails(false);
+            });
+
+        } else {
+            setStaffDetails([]);
+        }
+    }, [staff, firestore]);
 
     const customerForm = useForm<CustomerFormValues>({
         resolver: zodResolver(customerFormSchema),
@@ -132,9 +173,17 @@ export default function BusinessDashboard() {
         }
     });
 
+    const staffForm = useForm<StaffFormValues>({
+        resolver: zodResolver(staffFormSchema),
+        defaultValues: {
+            email: '',
+        },
+    });
+
     const isCreatingCustomer = customerForm.formState.isSubmitting;
     const isCreatingProduct = productForm.formState.isSubmitting;
     const isCreatingAppointment = appointmentForm.formState.isSubmitting;
+    const isCreatingStaff = staffForm.formState.isSubmitting;
 
 
     const handleAddCustomer = async (values: CustomerFormValues) => {
@@ -221,6 +270,50 @@ export default function BusinessDashboard() {
         }
     };
 
+    const handleAddStaff = async (values: StaffFormValues) => {
+        if (!firestore) return;
+        
+        // 1. Find user by email
+        const usersRef = collection(firestore, 'users');
+        const userQuery = query(usersRef, where('email', '==', values.email), limit(1));
+        const userSnapshot = await getDocs(userQuery);
+
+        if (userSnapshot.empty) {
+            toast({ variant: 'destructive', title: 'User not found', description: `No user with email ${values.email} exists in the system.` });
+            return;
+        }
+
+        const staffUser = userSnapshot.docs[0].data() as UserProfile;
+
+        // 2. Check if user is already a staff member
+        if (staff?.some(s => s.userId === staffUser.uid)) {
+             toast({ variant: 'destructive', title: 'User is already a staff member', description: `${staffUser.displayName} is already on your staff.` });
+            return;
+        }
+        
+        // 3. Add staff member
+        try {
+            await addDoc(collection(firestore, `businesses/${businessId}/staff`), {
+                userId: staffUser.uid,
+                businessId: businessId,
+                role: values.role,
+                createdAt: serverTimestamp(),
+            });
+             toast({
+                title: 'Staff Member Added',
+                description: `${staffUser.displayName} has been added to your staff as a ${values.role}.`,
+            });
+            staffForm.reset();
+            setIsStaffDialogOpen(false);
+        } catch (error: any) {
+            toast({
+                variant: 'destructive',
+                title: 'Error Adding Staff',
+                description: error.message || 'Could not add staff member.',
+            });
+        }
+    };
+
 
     const handleGenerateDescription = () => {
         const { name, type } = productForm.getValues();
@@ -291,11 +384,11 @@ export default function BusinessDashboard() {
                <Card>
                   <CardHeader className="pb-2">
                     <CardDescription>Active Staff</CardDescription>
-                    <CardTitle className="text-4xl">3</CardTitle>
+                    <CardTitle className="text-4xl">{isLoadingStaff ? <Loader2 className="h-8 w-8 animate-spin" /> : staff?.length || 0}</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-xs text-muted-foreground">
-                      1 Dentist, 2 Assistants
+                     <div className="text-xs text-muted-foreground">
+                      {staffDetails.length > 0 ? staffDetails.map(s => s.displayName).join(', ') : 'No staff members yet.'}
                     </div>
                   </CardContent>
               </Card>
@@ -572,7 +665,7 @@ export default function BusinessDashboard() {
              <Card>
                 <CardHeader>
                     <CardTitle>Upcoming Appointments</CardTitle>
-                    <CardDescription>You have {upcomingAppointments?.length || 0} appointments today.</CardDescription>
+                    <CardDescription>You have {upcomingAppointments?.length || 0} upcoming appointments.</CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-4">
                   {isLoadingAppointments ? (
@@ -748,25 +841,96 @@ export default function BusinessDashboard() {
                     <CardTitle>Manage Staff</CardTitle>
                 </CardHeader>
                 <CardContent className="grid gap-6">
-                   {placeholderStaff.map((staff, index) => (
-                         <div key={index} className="flex items-center justify-between">
+                   {isLoadingStaff || isLoadingStaffDetails ? (
+                       <div className="flex items-center justify-center h-24">
+                           <Loader2 className="h-6 w-6 animate-spin" />
+                       </div>
+                   ) : staffDetails.length > 0 ? (
+                         staffDetails.map((staff) => (
+                         <div key={staff.id} className="flex items-center justify-between">
                             <div className="flex items-center gap-4">
                               <Avatar className="hidden h-9 w-9 sm:flex">
-                                  <AvatarFallback>{staff.name.charAt(0)}</AvatarFallback>
+                                  <AvatarFallback>{staff.displayName?.charAt(0)}</AvatarFallback>
                               </Avatar>
                                 <div className="grid gap-1">
-                                    <p className="text-sm font-medium leading-none">{staff.name}</p>
-                                    <p className="text-sm text-muted-foreground">{staff.role}</p>
+                                    <p className="text-sm font-medium leading-none">{staff.displayName}</p>
+                                    <p className="text-sm text-muted-foreground">{(staff as any).role}</p>
                                 </div>
                             </div>
                          </div>
-                    ))}
+                    ))) : (
+                        <div className="text-center text-sm text-muted-foreground py-4">
+                            No staff members found.
+                        </div>
+                    )}
                 </CardContent>
                  <CardContent>
-                    <Button size="sm" variant="outline" className="w-full">
-                       <PlusCircle className="mr-2" />
-                        Add Staff Member
-                    </Button>
+                    <Dialog open={isStaffDialogOpen} onOpenChange={setIsStaffDialogOpen}>
+                        <DialogTrigger asChild>
+                             <Button size="sm" variant="outline" className="w-full">
+                               <PlusCircle className="mr-2" />
+                                Add Staff Member
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>Add Staff Member</DialogTitle>
+                                <DialogDescription>
+                                    Enter the email of an existing user to add them to your staff.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <Form {...staffForm}>
+                                <form onSubmit={staffForm.handleSubmit(handleAddStaff)} className="grid gap-4">
+                                     <FormField
+                                        control={staffForm.control}
+                                        name="email"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>User Email</FormLabel>
+                                                <FormControl>
+                                                    <Input type="email" placeholder="staff@example.com" {...field} />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={staffForm.control}
+                                        name="role"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel>Role</FormLabel>
+                                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                    <FormControl>
+                                                    <SelectTrigger>
+                                                        <SelectValue placeholder="Select a role" />
+                                                    </SelectTrigger>
+                                                    </FormControl>
+                                                    <SelectContent>
+                                                        <SelectItem value="Dentist">Dentist</SelectItem>
+                                                        <SelectItem value="Receptionist">Receptionist</SelectItem>
+                                                        <SelectItem value="Technician">Technician</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <DialogFooter>
+                                        <DialogClose asChild>
+                                            <Button type="button" variant="secondary" onClick={() => staffForm.reset()}>
+                                                Cancel
+                                            </Button>
+                                        </DialogClose>
+                                        <Button type="submit" disabled={isCreatingStaff}>
+                                            {isCreatingStaff && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                            Add Staff
+                                        </Button>
+                                    </DialogFooter>
+                                </form>
+                            </Form>
+                        </DialogContent>
+                    </Dialog>
                 </CardContent>
             </Card>
             )}
