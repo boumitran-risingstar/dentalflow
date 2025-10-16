@@ -6,7 +6,7 @@ import { initializeAdminApp } from "@/firebase/auth/admin";
 import { z } from 'zod';
 import { Resend } from 'resend';
 
-// NOTE: This assumes you have RESEND_API_KEY in your environment variables.
+// Initialize Resend with the API key from environment variables
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 const inviteCustomerSchema = z.object({
@@ -35,7 +35,7 @@ export async function inviteCustomer(input: InviteCustomerInput): Promise<{ succ
   try {
     const { inviterUid, businessId, customer } = inviteCustomerSchema.parse(input);
 
-    const adminApp = await initializeAdminApp();
+    const adminApp = initializeAdminApp();
     const auth = getAuth(adminApp);
     const firestore = getFirestore(adminApp);
 
@@ -86,24 +86,19 @@ export async function inviteCustomer(input: InviteCustomerInput): Promise<{ succ
     await batch.commit();
 
     // 5. Generate password reset link
-    // The redirect URL should point to your app's page for setting/resetting passwords
     const actionLink = await auth.generatePasswordResetLink(customer.email, {
-        url: `${process.env.NEXT_PUBLIC_APP_URL}/login`, // Or a dedicated /set-password page
+        url: `${process.env.NEXT_PUBLIC_APP_URL}/login`,
     });
 
     // 6. Send the invitation email using Resend
-    // NOTE: This requires a verified domain on Resend.
-    // Replace 'from' with your verified sender email.
     const { data, error } = await resend.emails.send({
-      from: 'DentalFlow <onboarding@resend.dev>', // Replace with your "from" address
+      from: 'DentalFlow <onboarding@resend.dev>',
       to: [customer.email],
       subject: 'You have been invited to DentalFlow',
       html: createInvitationEmailHtml(customer.name, actionLink),
     });
 
     if (error) {
-      // If email fails, we should ideally roll back the user creation or flag for manual retry.
-      // For now, we'll log the error and inform the client.
       console.error('Resend API error:', error);
       return { success: false, error: `User created, but failed to send invitation email: ${error.message}` };
     }
@@ -112,7 +107,6 @@ export async function inviteCustomer(input: InviteCustomerInput): Promise<{ succ
 
   } catch (error: any) {
     console.error('Error in inviteCustomer server action:', error);
-    // Return a generic error message to the client
     return { success: false, error: error.message || 'An unexpected error occurred on the server.' };
   }
 }
