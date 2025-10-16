@@ -618,10 +618,10 @@ function SettingsPageContent() {
                     <form
                         id="create-business-form"
                         onSubmit={form.handleSubmit(handleCreateBusiness)}
-                        className="flex flex-col flex-auto min-h-0"
+                        className="space-y-4"
                     >
-                        <ScrollArea className="flex-auto -mx-6">
-                            <div className="space-y-4 px-6">
+                        <ScrollArea className="h-96 pr-6 -mr-6">
+                            <div className="space-y-4">
                                 <div className="flex flex-col items-center gap-4 pt-4">
                                     <div className="relative">
                                         <Avatar className="h-24 w-24">
@@ -781,13 +781,13 @@ function SettingsPageContent() {
                             </div>
                         </ScrollArea>
 
-                        <DialogFooter className="mt-4 flex-shrink-0">
+                        <DialogFooter className="mt-4">
                             <DialogClose asChild>
                                 <Button type="button" variant="secondary" onClick={resetBusinessDialog} tabIndex={-1}>
                                     Cancel
                                 </Button>
                             </DialogClose>
-                            <Button type="submit" form="create-business-form" disabled={isCreatingBusiness || isUploading} tabIndex={-1}>
+                            <Button type="submit" form="create-business-form" disabled={isCreatingBusiness || isUploading}>
                                 {(isCreatingBusiness || isUploading) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Create Profile
                             </Button>
