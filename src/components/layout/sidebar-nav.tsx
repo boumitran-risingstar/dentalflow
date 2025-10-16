@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Settings, Calendar, LucideIcon, BrainCircuit } from 'lucide-react';
+import { LayoutDashboard, Settings, Calendar, LucideIcon } from 'lucide-react';
 import {
   SidebarHeader,
   SidebarMenu,
@@ -10,8 +10,6 @@ import {
   SidebarMenuButton,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupLabel,
 } from '@/components/ui/sidebar';
 import { Button } from '@/components/ui/button';
 import { ToothIcon } from '../icons';
@@ -26,10 +24,6 @@ const mainLinks: NavLink[] = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/appointments', label: 'Appointments', icon: Calendar },
 ];
-
-const toolsLinks: NavLink[] = [
-    { href: '/tools/xray-analyzer', label: 'X-Ray Analyzer', icon: BrainCircuit },
-]
 
 const bottomLinks: NavLink[] = [
     { href: '/settings', label: 'Settings', icon: Settings },
@@ -65,25 +59,6 @@ export default function SidebarNav({ isMobile = false }) {
             </SidebarMenuItem>
           ))}
         </SidebarMenu>
-        <SidebarGroup>
-            <SidebarGroupLabel>AI Tools</SidebarGroupLabel>
-            <SidebarMenu>
-                {toolsLinks.map((link) => (
-                    <SidebarMenuItem key={link.href}>
-                    <SidebarMenuButton
-                        asChild
-                        isActive={pathname.startsWith(link.href)}
-                        tooltip={{ children: link.label }}
-                    >
-                        <Link href={link.href}>
-                        <link.icon className="h-4 w-4" />
-                        <span>{link.label}</span>
-                        </Link>
-                    </SidebarMenuButton>
-                    </SidebarMenuItem>
-                ))}
-            </SidebarMenu>
-        </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
