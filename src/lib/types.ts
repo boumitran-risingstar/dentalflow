@@ -1,3 +1,5 @@
+import { Timestamp } from "firebase/firestore";
+
 export interface UserProfile {
     uid: string;
     email: string;
@@ -16,8 +18,8 @@ export interface EmploymentRecord {
     businessId: string;
     businessName: string;
     role: string;
-    startDate: any; // Firestore serverTimestamp
-    endDate?: any; // Firestore serverTimestamp
+    startDate: Timestamp | Date;
+    endDate?: Timestamp | Date;
 }
 
 export interface StaffMember {
@@ -57,4 +59,6 @@ export interface Appointment {
     createdAt: any; // Firestore serverTimestamp
     createdBy: string;
 }
+    
+
     

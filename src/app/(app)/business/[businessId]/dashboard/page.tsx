@@ -123,6 +123,12 @@ export default function BusinessDashboard() {
         if (staff && staff.length > 0 && firestore) {
             setIsLoadingStaffDetails(true);
             const staffUserIds = staff.map(s => s.userId);
+            if (staffUserIds.length === 0) {
+                setStaffDetails([]);
+                setIsLoadingStaffDetails(false);
+                return;
+            }
+
             const usersRef = collection(firestore, 'users');
             const q = query(usersRef, where('uid', 'in', staffUserIds));
 
@@ -1034,6 +1040,8 @@ export default function BusinessDashboard() {
     </div>
   );
 }
+    
+
     
 
     

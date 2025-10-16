@@ -1,13 +1,13 @@
 'use client';
 
 import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from '@/firebase';
-import { collection, query, where, doc } from 'firebase/firestore';
+import { collection, query, where, doc, Timestamp } from 'firebase/firestore';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Loader2, Building2, ArrowRight, Briefcase } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { UserProfile } from '@/lib/types';
-import { formatDistanceToNow } from 'date-fns';
+import { formatDistanceToNow, format } from 'date-fns';
 
 export default function Dashboard() {
   const { user } = useUser();
@@ -27,6 +27,7 @@ export default function Dashboard() {
   const { data: userProfile, isLoading: isLoadingUserProfile } = useDoc<UserProfile>(userProfileRef);
 
   const activeEmployments = userProfile?.employmentHistory?.filter(job => !job.endDate) || [];
+  const pastEmployments = userProfile?.employmentHistory?.filter(job => job.endDate) || [];
   
   const isLoading = isLoadingBusinesses || isLoadingUserProfile;
 
@@ -104,7 +105,7 @@ export default function Dashboard() {
                              <CardContent className="flex-grow">
                                 {job.startDate && (
                                     <p className="text-sm text-muted-foreground">
-                                        Started {formatDistanceToNow(job.startDate.toDate(), { addSuffix: true })}
+                                        Started {formatDistanceToNow(job.startDate instanceof Timestamp ? job.startDate.toDate() : new Date(job.startDate), { addSuffix: true })}
                                     </p>
                                 )}
                             </CardContent>
@@ -121,7 +122,47 @@ export default function Dashboard() {
                 </div>
             )}
         </div>
+        
+        <div>
+            <h2 className="text-xl font-semibold mb-4">Past Employment</h2>
+             {isLoading ? (
+                <div className="flex justify-center items-center h-40">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
+            ) : pastEmployments.length > 0 ? (
+                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    {pastEmployments.map((job, index) => (
+                         <Card key={`${job.businessId}-${index}`} className="flex flex-col bg-muted/40">
+                            <CardHeader>
+                                <div className="flex justify-between items-start">
+                                    <CardTitle className="text-lg">{job.businessName}</CardTitle>
+                                    <Briefcase className="h-5 w-5 text-muted-foreground" />
+                                </div>
+                                <CardDescription>{job.role}</CardDescription>
+                            </CardHeader>
+                             <CardContent className="flex-grow">
+                                {job.startDate && job.endDate && (
+                                    <p className="text-sm text-muted-foreground">
+                                        {format(job.startDate instanceof Timestamp ? job.startDate.toDate() : new Date(job.startDate), "MMM yyyy")} - {format(job.endDate instanceof Timestamp ? job.endDate.toDate() : new Date(job.endDate), "MMM yyyy")}
+                                    </p>
+                                )}
+                            </CardContent>
+                         </Card>
+                    ))}
+                 </div>
+            ) : (
+                <div className="flex flex-col items-center justify-center text-center h-40 rounded-lg border border-dashed">
+                    <Briefcase className="h-10 w-10 text-muted-foreground mb-2" />
+                    <p className="text-lg font-semibold">No Past Employment</p>
+                    <p className="text-sm text-muted-foreground">
+                        Your previous roles will appear here once they end.
+                    </p>
+                </div>
+            )}
+        </div>
       </div>
     </div>
   );
 }
+
+    
