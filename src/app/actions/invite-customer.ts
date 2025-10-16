@@ -4,10 +4,15 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { initializeAdminApp } from "@/firebase/auth/admin";
 import { z } from 'zod';
-import { Resend } from 'resend';
+import sgMail from '@sendgrid/mail';
 
-// Initialize Resend with the API key from environment variables
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Initialize SendGrid with the API key from environment variables
+if (process.env.SENDGRID_API_KEY) {
+  sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+} else {
+  console.warn('SENDGRID_API_KEY environment variable not set. Email sending will be disabled.');
+}
+
 
 const inviteCustomerSchema = z.object({
   inviterUid: z.string(),
@@ -90,19 +95,31 @@ export async function inviteCustomer(input: InviteCustomerInput): Promise<{ succ
         url: `${process.env.NEXT_PUBLIC_APP_URL}/login`,
     });
 
-    // 6. Send the invitation email using Resend
-    const { data, error } = await resend.emails.send({
-      from: 'DentalFlow <onboarding@resend.dev>',
-      to: [customer.email],
-      subject: 'You have been invited to DentalFlow',
-      html: createInvitationEmailHtml(customer.name, actionLink),
-    });
-
-    if (error) {
-      console.error('Resend API error:', error);
-      return { success: false, error: `User created, but failed to send invitation email: ${error.message}` };
+    // 6. Send the invitation email using SendGrid
+    if (!process.env.SENDGRID_API_KEY) {
+        console.error('SendGrid API Key not configured. Skipping email invitation.');
+        // Still return success=true because the user was created, but log the email issue.
+        return { success: true, error: 'User created, but email could not be sent. API key is missing.' };
     }
 
+    const msg = {
+        to: customer.email,
+        from: 'DentalFlow <onboarding@your-verified-domain.com>', // IMPORTANT: Replace with your verified sender
+        subject: 'You have been invited to DentalFlow',
+        html: createInvitationEmailHtml(customer.name, actionLink),
+    };
+
+    try {
+        await sgMail.send(msg);
+    } catch (error: any) {
+        console.error('SendGrid API error:', error);
+        // If the error has response body, log it for more details
+        if (error.response) {
+            console.error(error.response.body);
+        }
+        return { success: false, error: `User created, but failed to send invitation email: ${error.message}` };
+    }
+    
     return { success: true };
 
   } catch (error: any) {
