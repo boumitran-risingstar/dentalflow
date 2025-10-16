@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useDoc, useMemoFirebase, useUser, useCollection, WithId } from "@/firebase";
+import { useDoc, useMemoFirebase, useUser, useCollection, WithId, errorEmitter, FirestorePermissionError } from "@/firebase";
 import { doc, collection, query, addDoc, serverTimestamp, Timestamp, where, getDocs, limit } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import { Box, Calendar as CalendarIcon, Loader2, PlusCircle, Search, Sparkles, Tag, UserPlus } from "lucide-react";
@@ -292,26 +292,31 @@ export default function BusinessDashboard() {
         }
         
         // 3. Add staff member
-        try {
-            await addDoc(collection(firestore, `businesses/${businessId}/staff`), {
-                userId: staffUser.uid,
-                businessId: businessId,
-                role: values.role,
-                createdAt: serverTimestamp(),
+        const staffCollectionRef = collection(firestore, `businesses/${businessId}/staff`);
+        const newStaffMemberData = {
+            userId: staffUser.uid,
+            businessId: businessId,
+            role: values.role,
+            createdAt: serverTimestamp(),
+        };
+
+        addDoc(staffCollectionRef, newStaffMemberData)
+            .then(() => {
+                toast({
+                    title: 'Staff Member Added',
+                    description: `${staffUser.displayName} has been added to your staff as a ${values.role}.`,
+                });
+                staffForm.reset();
+                setIsStaffDialogOpen(false);
+            })
+            .catch(async (serverError) => {
+                const permissionError = new FirestorePermissionError({
+                    path: staffCollectionRef.path,
+                    operation: 'create',
+                    requestResourceData: { ...newStaffMemberData, createdAt: new Date().toISOString() }, // Approximate timestamp
+                });
+                errorEmitter.emit('permission-error', permissionError);
             });
-             toast({
-                title: 'Staff Member Added',
-                description: `${staffUser.displayName} has been added to your staff as a ${values.role}.`,
-            });
-            staffForm.reset();
-            setIsStaffDialogOpen(false);
-        } catch (error: any) {
-            toast({
-                variant: 'destructive',
-                title: 'Error Adding Staff',
-                description: error.message || 'Could not add staff member.',
-            });
-        }
     };
 
 
