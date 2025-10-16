@@ -308,7 +308,7 @@ export default function BusinessDashboard() {
                 businessId: businessId,
                 businessName: business.name,
                 role: values.role,
-                startDate: serverTimestamp(),
+                startDate: new Date(),
             };
 
             const batch = writeBatch(firestore);
@@ -352,7 +352,7 @@ export default function BusinessDashboard() {
             const userData = userDoc.data() as UserProfile;
             const updatedHistory = userData.employmentHistory?.map(record => {
                 if (record.businessId === businessId && !record.endDate) {
-                    return { ...record, endDate: serverTimestamp() };
+                    return { ...record, endDate: new Date() };
                 }
                 return record;
             }) || [];
