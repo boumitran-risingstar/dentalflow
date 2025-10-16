@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useDoc, useMemoFirebase, useUser, useCollection, WithId, errorEmitter, FirestorePermissionError } from "@/firebase";
+import { useDoc, useMemoFirebase, useUser, useCollection, WithId, errorEmitter, FirestorePermissionError, useAuth } from "@/firebase";
 import { doc, collection, query, addDoc, serverTimestamp, Timestamp, where, getDocs, limit, updateDoc, arrayUnion, deleteDoc, writeBatch, getDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import { Box, Calendar as CalendarIcon, Loader2, PlusCircle, Search, Sparkles, Tag, UserPlus, UserX, Trash2, Edit } from "lucide-react";
@@ -27,6 +27,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Appointment, StaffMember, UserProfile, Customer } from "@/lib/types";
 import { inviteCustomer } from "@/app/actions/invite-customer";
+import { sendPasswordResetEmail } from "firebase/auth";
 
 
 const customerFormSchema = z.object({
@@ -70,6 +71,7 @@ export default function BusinessDashboard() {
     const businessId = params.businessId as string;
     const { user } = useUser();
     const firestore = useFirestore();
+    const auth = useAuth();
     const { toast } = useToast();
     const [isCustomerDialogOpen, setIsCustomerDialogOpen] = useState(false);
     const [isProductDialogOpen, setIsProductDialogOpen] = useState(false);
@@ -221,7 +223,7 @@ export default function BusinessDashboard() {
     };
 
     const handleAddCustomer = async (values: CustomerFormValues) => {
-        if (!user || !values.email) {
+        if (!user || !auth || !values.email) {
             toast({ variant: 'destructive', title: 'Email required', description: 'An email is required to invite a new user.' });
             return;
         }
@@ -238,6 +240,9 @@ export default function BusinessDashboard() {
             });
 
             if (result.success) {
+                // Now send the password reset email from the client
+                await sendPasswordResetEmail(auth, values.email);
+
                 toast({
                     title: 'Customer Invited',
                     description: `${values.name} has been added. They will receive an email to set their password.`,

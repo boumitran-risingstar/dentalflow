@@ -44,7 +44,7 @@ export async function inviteCustomer(input: InviteCustomerInput): Promise<{ succ
     const userRecord = await auth.createUser({
       email: customer.email,
       displayName: customer.name,
-      emailVerified: true, // We are verifying via the invite link
+      emailVerified: true, 
     });
 
     const batch = firestore.batch();
@@ -73,13 +73,8 @@ export async function inviteCustomer(input: InviteCustomerInput): Promise<{ succ
     // Commit the Firestore writes
     await batch.commit();
 
-    // 5. Generate password reset link to be sent by Firebase
-    // NOTE: This does not send an email itself from the admin SDK.
-    // Firebase Authentication's email templates (found in the Firebase Console)
-    // will be used to send the actual email when triggered from the client SDK.
-    // However, creating the user here is the first step.
-    // The client-side will now show a message that an email will be sent.
-    await auth.generatePasswordResetLink(customer.email);
+    // The password reset email will now be triggered from the client-side
+    // after this server action successfully completes.
 
     return { success: true };
 
