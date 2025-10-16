@@ -31,7 +31,7 @@ import { UserProfile, BankDetails } from '@/lib/types';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import ImageCropperDialog from '@/components/image-cropper-dialog';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 
 
@@ -59,7 +59,8 @@ function SettingsPageContent() {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const searchParams = useSearchParams();
-  const action = searchParams.get('action');
+  const router = useRouter();
+  const tab = searchParams.get('tab');
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -222,6 +223,10 @@ function SettingsPageContent() {
     setBankDetails(prev => ({ ...prev, [name]: value }));
   };
 
+  const handleTabChange = (value: string) => {
+    router.push(`/settings?tab=${value}`, { scroll: false });
+  };
+
 
   if (!mounted || !user) {
     return (
@@ -246,7 +251,7 @@ function SettingsPageContent() {
       )}
 
       <CardTitle className="text-3xl">Settings</CardTitle>
-      <Tabs defaultValue="user-profile" className="grid gap-6">
+      <Tabs defaultValue={tab || "user-profile"} value={tab || "user-profile"} onValueChange={handleTabChange} className="grid gap-6">
         <TabsList className="grid w-full grid-cols-3 md:w-[450px]">
           <TabsTrigger value="user-profile">
             <User className="mr-2 h-4 w-4" />

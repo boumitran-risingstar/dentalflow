@@ -10,7 +10,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useToast } from '@/hooks/use-toast';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -99,7 +99,7 @@ export default function CreateBusinessPage() {
       const newBusinessId = newBusinessDocRef.id;
       let logoUrl: string | null = null;
 
-      // Step 2 & 3: If there's a logo, upload it and get the URL.
+      // Step 2: If there's a logo, upload it and get the URL.
       if (croppedLogoBlob && storage) {
         setIsUploading(true);
         try {
@@ -107,6 +107,12 @@ export default function CreateBusinessPage() {
           const logoFileRef = storageRef(storage, logoPath);
           const snapshot = await uploadBytes(logoFileRef, croppedLogoBlob);
           logoUrl = await getDownloadURL(snapshot.ref);
+          
+          // Step 3: If we got a logo URL, update the business document.
+          if (logoUrl) {
+            await updateDoc(newBusinessDocRef, { logoUrl: logoUrl });
+          }
+
           toast({
             title: "Logo Uploaded",
             description: "Your business logo has been uploaded.",
@@ -120,11 +126,6 @@ export default function CreateBusinessPage() {
         } finally {
           setIsUploading(false);
         }
-      }
-
-      // Step 4: If we got a logo URL, update the business document.
-      if (logoUrl) {
-        await updateDoc(newBusinessDocRef, { logoUrl: logoUrl });
       }
 
       toast({
@@ -159,7 +160,7 @@ export default function CreateBusinessPage() {
       )}
       <div className="flex items-center gap-4">
         <Button asChild variant="outline" size="icon">
-          <Link href="/settings">
+          <Link href="/settings?tab=business-profile">
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>
@@ -174,7 +175,11 @@ export default function CreateBusinessPage() {
       <Card>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleCreateBusiness)}>
-            <CardContent className="pt-6 space-y-6">
+            <CardHeader>
+                <CardTitle>Business Details</CardTitle>
+                <CardDescription>Fill out the form below to create a new business profile.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
               <div className="flex flex-col items-center gap-4">
                 <div className="relative">
                   <Avatar className="h-24 w-24">
@@ -332,15 +337,17 @@ export default function CreateBusinessPage() {
                 )}
               />
             </CardContent>
-            <CardContent>
+            <CardFooter>
                 <Button type="submit" disabled={isFormSubmitting || isUploading}>
                     {(isFormSubmitting || isUploading) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Create Profile
                 </Button>
-            </CardContent>
+            </CardFooter>
           </form>
         </Form>
       </Card>
     </div>
   );
 }
+
+    
