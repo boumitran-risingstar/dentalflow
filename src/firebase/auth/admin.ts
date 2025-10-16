@@ -24,7 +24,8 @@ export function initializeAdminApp(): App {
       });
     } catch (e) {
       console.error('Error parsing FIREBASE_SERVICE_ACCOUNT_KEY:', e);
-      // Fallback to default initialization if JSON parsing fails
+      // Fallback to default initialization if JSON parsing fails,
+      // which might work in some environments but will likely fail if key was intended.
       return initializeApp();
     }
   } else {
