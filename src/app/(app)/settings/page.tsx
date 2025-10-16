@@ -21,7 +21,7 @@ import { Switch } from '@/components/ui/switch';
 import { useTheme } from 'next-themes';
 import { useEffect, useState, useRef, Suspense } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase, useStorage } from '@/firebase';
-import { doc, updateDoc, getDoc, collection, query, where, serverTimestamp, addDoc } from 'firebase/firestore';
+import { doc, updateDoc, getDoc, collection, query, where, serverTimestamp, addDoc, setDoc } from 'firebase/firestore';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useToast } from '@/hooks/use-toast';
 import { updateProfile, updateEmail } from 'firebase/auth';
@@ -824,3 +824,5 @@ export default function SettingsPage() {
         </Suspense>
     )
 }
+
+    
