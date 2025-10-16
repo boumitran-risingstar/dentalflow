@@ -29,10 +29,11 @@ export default function ForgotPasswordPage() {
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!auth) return;
     setIsLoading(true);
 
     const actionCodeSettings = {
-        url: `${window.location.origin}/login`,
+        url: `${window.location.origin}/reset-password`,
         handleCodeInApp: true,
     };
 
@@ -40,9 +41,9 @@ export default function ForgotPasswordPage() {
       await sendPasswordResetEmail(auth, email, actionCodeSettings);
       toast({
         title: 'Password Reset Email Sent',
-        description: 'Check your inbox for a link to reset your password.',
+        description: 'Check your inbox for a link to reset your password. You can close this tab.',
       });
-      router.push('/login');
+      setIsLoading(false);
     } catch (error: any) {
       toast({
         variant: 'destructive',
