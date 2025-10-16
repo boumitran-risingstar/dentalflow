@@ -77,6 +77,7 @@ function SettingsPageContent() {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const searchParams = useSearchParams();
+  const action = searchParams.get('action');
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -143,10 +144,10 @@ function SettingsPageContent() {
   }, [user, firestore]);
   
   useEffect(() => {
-    if(searchParams.get('action') === 'create-business' && canCreateBusiness) {
+    if(action === 'create-business' && canCreateBusiness) {
         setIsBusinessDialogOpen(true);
     }
-  }, [searchParams, canCreateBusiness]);
+  }, [action, canCreateBusiness]);
 
 
   const handleProfileSave = async () => {
@@ -313,7 +314,7 @@ function SettingsPageContent() {
       )}
 
       <CardTitle className="text-3xl">Settings</CardTitle>
-      <Tabs defaultValue="user-profile" className="grid gap-6">
+      <Tabs defaultValue={action === 'create-business' ? 'business-profile' : 'user-profile'} className="grid gap-6">
         <TabsList className="grid w-full grid-cols-3 md:w-[450px]">
           <TabsTrigger value="user-profile">
             <User className="mr-2 h-4 w-4" />
