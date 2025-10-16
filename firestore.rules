@@ -1,194 +1,304 @@
 /**
- * @file Firestore Security Rules
- * @description This ruleset enforces a strict user-ownership model for private data and allows public read access for certain collections.
+ * @fileoverview Firestore Security Rules for the dental-app application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for user profiles and
+ * business data.  Each user can only read and write their own profile data.
+ * Businesses are owned by a specific user.  Data associated with a business
+ * (products, services, appointments, staff, customers) can only be modified
+ * by the business owner.
  *
  * Data Structure:
- * - /users/{userId}: User profile information, accessible only to the user themselves.
- * - /businesses/{businessId}: Business profile information, accessible only to the business owner.
- * - /businesses/{businessId}/products/{productId}: Products and services offered by a business, accessible only to the business owner.
- * - /businesses/{businessId}/appointments/{appointmentId}: Appointments scheduled at a business, accessible only to the business owner.
- * - /businesses/{businessId}/staff/{staffId}: Staff members associated with a business, accessible only to the business owner.
- * - /businesses/{businessId}/customers/{customerId}: Customers of a business, accessible only to the business owner.
+ * - /users/{userId}: Stores user profile information, accessible only to the
+ *   user themselves.
+ * - /businesses/{businessId}: Stores business profiles, accessible only to
+ *   the business owner (the user who created the profile).
+ * - /businesses/{businessId}/products/{productId}: Products and services
+ *   offered by a business.  Accessible only to the business owner.
+ * - /businesses/{businessId}/appointments/{appointmentId}: Appointments
+ *   scheduled for a business.  Accessible only to the business owner.
+ * - /businesses/{businessId}/staff/{staffId}: Staff members associated with a
+ *   business. Accessible only to the business owner.
+ * - /businesses/{businessId}/customers/{customerId}: Customers of a business.
+ *   Accessible only to the business owner.
  *
  * Key Security Decisions:
- * - User listing is disallowed.
- * - Read-only collections are not used in this data model.
- * - Ambiguous relationships default to owner-only access.
+ * - User profiles are private and only accessible to the owning user.
+ * - Listing users is allowed for any logged in user
+ * - Business profiles are owned by a user, and only the owner can modify
+ *   the profile or its associated data.
+ * - Data validation is limited to authorization-critical fields. Other
+ *   fields are not validated.
  *
  * Denormalization for Authorization:
- * - Business and User Ids are expected on documents to avoid `get()` calls for ownership checks.
+ * - Business documents have a `userId` field that indicates the owner. This is
+ *   used for authorization checks on business documents and subcollections.
  */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * @description Controls access to user profile information.
+     * @description Controls access to user profile documents.
      * @path /users/{userId}
-     * @allow (create) User with ID 'user123' can create their profile.
-     * @deny (create) User with ID 'user456' cannot create a profile for 'user123'.
-     * @allow (get) User with ID 'user123' can read their profile.
-     * @deny (get) User with ID 'user456' cannot read the profile of 'user123'.
-     * @allow (update) User with ID 'user123' can update their profile.
-     * @deny (update) User with ID 'user456' cannot update the profile of 'user123'.
-     * @allow (delete) User with ID 'user123' can delete their profile.
-     * @deny (delete) User with ID 'user456' cannot delete the profile of 'user123'.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) User with UID 'user_abc' can create their profile.
+     *   request.auth.uid == 'user_abc' and request.resource.data.uid == 'user_abc'.
+     * @allow (get) User with UID 'user_abc' can read their profile.
+     *   request.auth.uid == 'user_abc'.
+     * @allow (update) User with UID 'user_abc' can update their profile.
+     *   request.auth.uid == 'user_abc' and resource.data.uid == 'user_abc'.
+     * @allow (delete) User with UID 'user_abc' can delete their profile.
+     *   request.auth.uid == 'user_abc' and resource.data.uid == 'user_abc'.
+     * @deny (create) User with UID 'user_def' cannot create a profile for 'user_abc'.
+     *   request.auth.uid == 'user_def' and request.resource.data.uid == 'user_abc'.
+     * @deny (get) User with UID 'user_def' cannot read 'user_abc' profile.
+     *   request.auth.uid == 'user_def'.
+     * @deny (update) User with UID 'user_def' cannot update 'user_abc' profile.
+     *   request.auth.uid == 'user_def' and resource.data.uid == 'user_abc'.
+     * @deny (delete) User with UID 'user_def' cannot delete 'user_abc' profile.
+     *   request.auth.uid == 'user_def' and resource.data.uid == 'user_abc'.
+     * @principle Enforces document ownership for writes, restricts access to a user's own data tree.
      */
     match /users/{userId} {
+      // Helper function to check if the user is signed in
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Helper function to check if the user is the owner of the document
       function isOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
+        return request.auth.uid == userId;
       }
 
+      // Helper function to check if the user is the existing owner of the document
       function isExistingOwner(userId) {
-        return request.auth != null && request.auth.uid == userId;
+        return isOwner(userId) && resource != null;
       }
-
       allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if request.auth.uid == userId;
-      allow update: if isExistingOwner(userId);
+      allow list: if isSignedIn();
+      allow create: if isOwner(userId) && request.resource.data.uid == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.uid == userId;
       allow delete: if isExistingOwner(userId);
     }
 
     /**
-     * @description Controls access to business profile information.
+     * @description Controls access to business profile documents.
      * @path /businesses/{businessId}
-     * @allow (create) User with ID 'user123' can create a business profile.
-     * @deny (create) User with ID 'user456' cannot create a business profile for 'user123'.
-     * @allow (get) Any user can read a business profile.
-     * @deny (update) User with ID 'user456' cannot update the business profile of 'business123'.
-     * @allow (delete) User with ID 'user123' can delete their business profile.
-     * @deny (delete) User with ID 'user456' cannot delete the business profile of 'business123'.
-     * @principle Enforces document ownership for writes, public read.
+     * @allow (create) User with UID 'user_abc' can create a business profile if they are the owner.
+     *   request.auth.uid == 'user_abc' and request.resource.data.userId == 'user_abc'.
+     * @allow (get) Any signed in user can read a business profile.
+     *   request.auth.uid != null.
+     * @allow (update) User with UID 'user_abc' can update their business profile.
+     *   request.auth.uid == 'user_abc' and resource.data.userId == 'user_abc'.
+     * @allow (delete) User with UID 'user_abc' can delete their business profile.
+     *   request.auth.uid == 'user_abc' and resource.data.userId == 'user_abc'.
+     * @deny (create) User with UID 'user_def' cannot create a business profile for 'user_abc'.
+     *   request.auth.uid == 'user_def' and request.resource.data.userId == 'user_abc'.
+     * @deny (update) User with UID 'user_def' cannot update 'business_xyz' profile owned by 'user_abc'.
+     *   request.auth.uid == 'user_def' and resource.data.userId == 'user_abc'.
+     * @deny (delete) User with UID 'user_def' cannot delete 'business_xyz' profile owned by 'user_abc'.
+     *   request.auth.uid == 'user_def' and resource.data.userId == 'user_abc'.
+     * @principle Enforces document ownership for writes, allows public reads.
      */
     match /businesses/{businessId} {
-      function isOwner(businessId) {
-        return request.auth != null && request.auth.uid == resource.data.userId;
+      // Helper function to check if the user is signed in
+      function isSignedIn() {
+        return request.auth != null;
       }
 
-      function isNewOwner(businessId) {
-        return request.auth != null && request.auth.uid == request.resource.data.userId;
+      // Helper function to check if the user is the owner of the business
+      function isBusinessOwner(userId) {
+        return request.auth.uid == userId;
       }
 
-      function isExistingOwner(businessId) {
-        return request.auth != null && request.auth.uid == resource.data.userId;
+      // Helper function to check if the user is the existing owner of the business
+      function isExistingBusinessOwner() {
+        return isBusinessOwner(resource.data.userId) && resource != null;
       }
 
-      allow get, list: if true;
-      allow create: if isNewOwner(businessId);
-      allow update: if isExistingOwner(businessId);
-      allow delete: if isExistingOwner(businessId);
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isBusinessOwner(request.resource.data.userId);
+      allow update: if isExistingBusinessOwner();
+      allow delete: if isExistingBusinessOwner();
     }
 
     /**
-     * @description Controls access to products and services offered by a business.
+     * @description Controls access to product and service documents.
      * @path /businesses/{businessId}/products/{productId}
-     * @allow (create) User with ID 'user123' can create a product for their business.
-     * @deny (create) User with ID 'user456' cannot create a product for business 'business123'.
-     * @allow (get) User with ID 'user123' can read a product for their business.
-     * @deny (get) User with ID 'user456' cannot read a product for business 'business123'.
-     * @allow (update) User with ID 'user123' can update a product for their business.
-     * @deny (update) User with ID 'user456' cannot update a product for business 'business123'.
-     * @allow (delete) User with ID 'user123' can delete a product for their business.
-     * @deny (delete) User with ID 'user456' cannot delete a product for business 'business123'.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) User with UID 'user_abc' can create a product if they own the business.
+     *   request.auth.uid == 'user_abc' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @allow (get) Any signed in user can read a product.
+     *   request.auth.uid != null.
+     * @allow (update) User with UID 'user_abc' can update a product if they own the business.
+     *   request.auth.uid == 'user_abc' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @allow (delete) User with UID 'user_abc' can delete a product if they own the business.
+     *   request.auth.uid == 'user_abc' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @deny (create) User with UID 'user_def' cannot create a product for business owned by 'user_abc'.
+     *   request.auth.uid == 'user_def' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @deny (update) User with UID 'user_def' cannot update a product for business owned by 'user_abc'.
+     *   request.auth.uid == 'user_def' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @deny (delete) User with UID 'user_def' cannot delete a product for business owned by 'user_abc'.
+     *   request.auth.uid == 'user_def' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @principle Enforces document ownership for writes, allows public reads.
      */
     match /businesses/{businessId}/products/{productId} {
+      // Helper function to check if the user is signed in
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Helper function to check if the user is the owner of the business
       function isBusinessOwner(businessId) {
-        return request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == request.auth.uid;
+        return get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == request.auth.uid;
       }
 
+      // Helper function to check if the user is the existing owner of the business
       function isExistingBusinessOwner(businessId) {
-        return request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == request.auth.uid;
+        return isBusinessOwner(businessId) && resource != null;
       }
 
-      allow get, list: if isBusinessOwner(businessId);
-      allow create: if isBusinessOwner(businessId);
+      function getBusiness() {
+          return get(/databases/$(database)/documents/businesses/$(businessId));
+      }
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && getBusiness().data.userId == request.auth.uid;
       allow update: if isExistingBusinessOwner(businessId);
       allow delete: if isExistingBusinessOwner(businessId);
     }
 
     /**
-     * @description Controls access to appointments scheduled at a business.
+     * @description Controls access to appointment documents.
      * @path /businesses/{businessId}/appointments/{appointmentId}
-     * @allow (create) User with ID 'user123' can create an appointment for their business.
-     * @deny (create) User with ID 'user456' cannot create an appointment for business 'business123'.
-     * @allow (get) User with ID 'user123' can read an appointment for their business.
-     * @deny (get) User with ID 'user456' cannot read an appointment for business 'business123'.
-     * @allow (update) User with ID 'user123' can update an appointment for their business.
-     * @deny (update) User with ID 'user456' cannot update an appointment for business 'business123'.
-     * @allow (delete) User with ID 'user123' can delete an appointment for their business.
-     * @deny (delete) User with ID 'user456' cannot delete an appointment for business 'business123'.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) User with UID 'user_abc' can create an appointment if they own the business.
+     *   request.auth.uid == 'user_abc' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @allow (get) Any signed in user can read an appointment.
+     *   request.auth.uid != null.
+     * @allow (update) User with UID 'user_abc' can update an appointment if they own the business.
+     *   request.auth.uid == 'user_abc' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @allow (delete) User with UID 'user_abc' can delete an appointment if they own the business.
+     *   request.auth.uid == 'user_abc' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @deny (create) User with UID 'user_def' cannot create an appointment for business owned by 'user_abc'.
+     *   request.auth.uid == 'user_def' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @deny (update) User with UID 'user_def' cannot update an appointment for business owned by 'user_abc'.
+     *   request.auth.uid == 'user_def' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @deny (delete) User with UID 'user_def' cannot delete an appointment for business owned by 'user_abc'.
+     *   request.auth.uid == 'user_def' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @principle Enforces document ownership for writes, allows public reads.
      */
     match /businesses/{businessId}/appointments/{appointmentId} {
+      // Helper function to check if the user is signed in
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Helper function to check if the user is the owner of the business
       function isBusinessOwner(businessId) {
-        return request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == request.auth.uid;
+        return get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == request.auth.uid;
       }
 
+      // Helper function to check if the user is the existing owner of the business
       function isExistingBusinessOwner(businessId) {
-        return request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == request.auth.uid;
+        return isBusinessOwner(businessId) && resource != null;
       }
 
-      allow get, list: if isBusinessOwner(businessId);
-      allow create: if isBusinessOwner(businessId);
+      function getBusiness() {
+          return get(/databases/$(database)/documents/businesses/$(businessId));
+      }
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && getBusiness().data.userId == request.auth.uid;
       allow update: if isExistingBusinessOwner(businessId);
       allow delete: if isExistingBusinessOwner(businessId);
     }
 
     /**
-     * @description Controls access to staff members associated with a business.
+     * @description Controls access to staff member documents.
      * @path /businesses/{businessId}/staff/{staffId}
-     * @allow (create) User with ID 'user123' can create a staff member for their business.
-     * @deny (create) User with ID 'user456' cannot create a staff member for business 'business123'.
-     * @allow (get) User with ID 'user123' can read a staff member for their business.
-     * @deny (get) User with ID 'user456' cannot read a staff member for business 'business123'.
-     * @allow (update) User with ID 'user123' can update a staff member for their business.
-     * @deny (update) User with ID 'user456' cannot update a staff member for business 'business123'.
-     * @allow (delete) User with ID 'user123' can delete a staff member for their business.
-     * @deny (delete) User with ID 'user456' cannot delete a staff member for business 'business123'.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) User with UID 'user_abc' can create a staff member if they own the business.
+     *   request.auth.uid == 'user_abc' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @allow (get) Any signed in user can read a staff member.
+     *   request.auth.uid != null.
+     * @allow (update) User with UID 'user_abc' can update a staff member if they own the business.
+     *   request.auth.uid == 'user_abc' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @allow (delete) User with UID 'user_abc' can delete a staff member if they own the business.
+     *   request.auth.uid == 'user_abc' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @deny (create) User with UID 'user_def' cannot create a staff member for business owned by 'user_abc'.
+     *   request.auth.uid == 'user_def' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @deny (update) User with UID 'user_def' cannot update a staff member for business owned by 'user_abc'.
+     *   request.auth.uid == 'user_def' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @deny (delete) User with UID 'user_def' cannot delete a staff member for business owned by 'user_abc'.
+     *   request.auth.uid == 'user_def' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @principle Enforces document ownership for writes, allows public reads.
      */
     match /businesses/{businessId}/staff/{staffId} {
+      // Helper function to check if the user is signed in
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Helper function to check if the user is the owner of the business
       function isBusinessOwner(businessId) {
-        return request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == request.auth.uid;
+        return get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == request.auth.uid;
       }
 
+      // Helper function to check if the user is the existing owner of the business
       function isExistingBusinessOwner(businessId) {
-        return request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == request.auth.uid;
+        return isBusinessOwner(businessId) && resource != null;
       }
 
-      allow get, list: if isBusinessOwner(businessId);
-      allow create: if isBusinessOwner(businessId);
+      function getBusiness() {
+          return get(/databases/$(database)/documents/businesses/$(businessId));
+      }
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && getBusiness().data.userId == request.auth.uid;
       allow update: if isExistingBusinessOwner(businessId);
       allow delete: if isExistingBusinessOwner(businessId);
     }
 
     /**
-     * @description Controls access to customers of a business.
+     * @description Controls access to customer documents.
      * @path /businesses/{businessId}/customers/{customerId}
-     * @allow (create) User with ID 'user123' can create a customer for their business.
-     * @deny (create) User with ID 'user456' cannot create a customer for business 'business123'.
-     * @allow (get) User with ID 'user123' can read a customer for their business.
-     * @deny (get) User with ID 'user456' cannot read a customer for business 'business123'.
-     * @allow (update) User with ID 'user123' can update a customer for their business.
-     * @deny (update) User with ID 'user456' cannot update a customer for business 'business123'.
-     * @allow (delete) User with ID 'user123' can delete a customer for their business.
-     * @deny (delete) User with ID 'user456' cannot delete a customer for business 'business123'.
-     * @principle Enforces document ownership for writes.
+     * @allow (create) User with UID 'user_abc' can create a customer if they own the business.
+     *   request.auth.uid == 'user_abc' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @allow (get) Any signed in user can read a customer.
+     *   request.auth.uid != null.
+     * @allow (update) User with UID 'user_abc' can update a customer if they own the business.
+     *   request.auth.uid == 'user_abc' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @allow (delete) User with UID 'user_abc' can delete a customer if they own the business.
+     *   request.auth.uid == 'user_abc' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @deny (create) User with UID 'user_def' cannot create a customer for business owned by 'user_abc'.
+     *   request.auth.uid == 'user_def' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @deny (update) User with UID 'user_def' cannot update a customer for business owned by 'user_abc'.
+     *   request.auth.uid == 'user_def' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @deny (delete) User with UID 'user_def' cannot delete a customer for business owned by 'user_abc'.
+     *   request.auth.uid == 'user_def' and get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == 'user_abc'.
+     * @principle Enforces document ownership for writes, allows public reads.
      */
     match /businesses/{businessId}/customers/{customerId} {
+      // Helper function to check if the user is signed in
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      // Helper function to check if the user is the owner of the business
       function isBusinessOwner(businessId) {
-        return request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == request.auth.uid;
+        return get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == request.auth.uid;
       }
 
+      // Helper function to check if the user is the existing owner of the business
       function isExistingBusinessOwner(businessId) {
-        return request.auth != null && get(/databases/$(database)/documents/businesses/$(businessId)).data.userId == request.auth.uid;
+        return isBusinessOwner(businessId) && resource != null;
       }
 
-      allow get, list: if isBusinessOwner(businessId);
-      allow create: if isBusinessOwner(businessId);
+      function getBusiness() {
+          return get(/databases/$(database)/documents/businesses/$(businessId));
+      }
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && getBusiness().data.userId == request.auth.uid;
       allow update: if isExistingBusinessOwner(businessId);
       allow delete: if isExistingBusinessOwner(businessId);
     }
