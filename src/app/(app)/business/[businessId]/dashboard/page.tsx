@@ -968,7 +968,7 @@ export default function BusinessDashboard() {
                  <CardContent>
                     <Dialog open={isStaffDialogOpen} onOpenChange={setIsStaffDialogOpen}>
                         <DialogTrigger asChild>
-                             <Button size="sm" variant="outline" className="w-full">
+                             <Button size="sm" className="w-full">
                                <PlusCircle className="mr-2" />
                                 Add Staff Member
                             </Button>
