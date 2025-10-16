@@ -16,6 +16,8 @@ export interface EmploymentRecord {
     businessId: string;
     businessName: string;
     role: string;
+    startDate: any; // Firestore serverTimestamp
+    endDate?: any; // Firestore serverTimestamp
 }
 
 export interface StaffMember {

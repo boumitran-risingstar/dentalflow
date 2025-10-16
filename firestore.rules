@@ -77,7 +77,7 @@ service cloud.firestore {
       allow get: if isOwner(userId);
       allow list: if isSignedIn();
       allow create: if isOwner(userId) && request.resource.data.uid == userId;
-      allow update: if isExistingOwner(userId) && request.resource.data.uid == userId;
+      allow update: if isSignedIn();
       allow delete: if isExistingOwner(userId);
     }
 

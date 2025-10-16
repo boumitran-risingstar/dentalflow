@@ -2,13 +2,14 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDoc, useMemoFirebase, useUser, useCollection, WithId, errorEmitter, FirestorePermissionError } from "@/firebase";
-import { doc, collection, query, addDoc, serverTimestamp, Timestamp, where, getDocs, limit, updateDoc, arrayUnion } from "firebase/firestore";
+import { doc, collection, query, addDoc, serverTimestamp, Timestamp, where, getDocs, limit, updateDoc, arrayUnion, deleteDoc, writeBatch } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
-import { Box, Calendar as CalendarIcon, Loader2, PlusCircle, Search, Sparkles, Tag, UserPlus } from "lucide-react";
+import { Box, Calendar as CalendarIcon, Loader2, PlusCircle, Search, Sparkles, Tag, UserPlus, UserX, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -75,6 +76,8 @@ export default function BusinessDashboard() {
     const [isGeneratingDesc, startGeneratingDesc] = useTransition();
     const [staffDetails, setStaffDetails] = useState<WithId<UserProfile>[]>([]);
     const [isLoadingStaffDetails, setIsLoadingStaffDetails] = useState(false);
+    const [isRemovingStaff, setIsRemovingStaff] = useState(false);
+
 
     const businessRef = useMemoFirebase(
         () => (firestore ? doc(firestore, 'businesses', businessId) : null),
@@ -117,24 +120,25 @@ export default function BusinessDashboard() {
     const isOwner = user && business && user.uid === business.userId;
 
     useEffect(() => {
-        if (staff && staff.length > 0) {
+        if (staff && staff.length > 0 && firestore) {
             setIsLoadingStaffDetails(true);
             const staffUserIds = staff.map(s => s.userId);
             const usersRef = collection(firestore, 'users');
             const q = query(usersRef, where('uid', 'in', staffUserIds));
 
             getDocs(q).then(userDocs => {
-                const userProfiles = userDocs.docs.map(d => ({ id: d.id, ...d.data() } as WithId<UserProfile>));
+                const userProfiles = userDocs.docs.map(d => ({ id: d.id, ...(d.data() as UserProfile) }));
                 
                 const detailedStaff = staff.map(staffMember => {
                     const userProfile = userProfiles.find(up => up.uid === staffMember.userId);
                     return {
                         ...(userProfile || { id: staffMember.userId, displayName: 'Unknown User' }),
+                        // The 'as any' is a bit of a hack to merge types for display purposes
                         role: staffMember.role,
+                        staffDocId: staffMember.id, 
                     };
                 });
                 
-                // This is a bit of a hack to get the role into the UserProfile-like object for display
                 setStaffDetails(detailedStaff as any);
                 setIsLoadingStaffDetails(false);
             }).catch(e => {
@@ -299,18 +303,21 @@ export default function BusinessDashboard() {
                 role: values.role,
                 createdAt: serverTimestamp(),
             };
-            await addDoc(staffCollectionRef, newStaffMemberData);
-
+            
             const employmentRecord = {
                 businessId: businessId,
                 businessName: business.name,
                 role: values.role,
+                startDate: serverTimestamp(),
             };
 
-            await updateDoc(staffUserDocRef, {
+            const batch = writeBatch(firestore);
+            batch.set(doc(staffCollectionRef), newStaffMemberData);
+            batch.update(staffUserDocRef, {
                 employmentHistory: arrayUnion(employmentRecord)
             });
-            
+            await batch.commit();
+
             toast({
                 title: 'Staff Member Added',
                 description: `${staffUser.displayName} has been added to your staff as a ${values.role}.`,
@@ -320,16 +327,59 @@ export default function BusinessDashboard() {
             
         } catch (serverError) {
              const permissionError = new FirestorePermissionError({
-                path: `businesses/${businessId}/staff`,
-                operation: 'create',
+                path: `businesses/${businessId}/staff or users/${values.email}`,
+                operation: 'write',
                 requestResourceData: { 
-                    userId: "USER_ID_LOOKUP_FAILED", // Placeholder
-                    businessId: businessId,
                     role: values.role,
-                    createdAt: new Date().toISOString()
+                    businessId: businessId,
                 },
             });
             errorEmitter.emit('permission-error', permissionError);
+        }
+    };
+
+    const handleRemoveStaff = async (staffMember: WithId<UserProfile> & { staffDocId: string }) => {
+        if (!firestore || !user) return;
+        
+        setIsRemovingStaff(true);
+        const staffDocRef = doc(firestore, `businesses/${businessId}/staff`, staffMember.staffDocId);
+        const userDocRef = doc(firestore, 'users', staffMember.uid);
+
+        try {
+            const userDoc = await getDoc(userDocRef);
+            if (!userDoc.exists()) throw new Error("Staff user profile not found.");
+
+            const userData = userDoc.data() as UserProfile;
+            const updatedHistory = userData.employmentHistory?.map(record => {
+                if (record.businessId === businessId && !record.endDate) {
+                    return { ...record, endDate: serverTimestamp() };
+                }
+                return record;
+            }) || [];
+            
+            const batch = writeBatch(firestore);
+            batch.delete(staffDocRef);
+            batch.update(userDocRef, { employmentHistory: updatedHistory });
+            await batch.commit();
+
+            toast({
+                title: 'Staff Member Removed',
+                description: `${staffMember.displayName} has been removed from your staff.`,
+            });
+        } catch (error: any) {
+            console.error("Error removing staff:", error);
+            const permissionError = new FirestorePermissionError({
+                path: `businesses/${businessId}/staff/${staffMember.staffDocId} or users/${staffMember.uid}`,
+                operation: 'write',
+            });
+            errorEmitter.emit('permission-error', permissionError);
+            toast({
+                variant: 'destructive',
+                title: 'Error Removing Staff',
+                description: error.message || 'Could not remove staff member.',
+            });
+        } finally {
+            setIsRemovingStaff(false);
         }
     };
 
@@ -865,17 +915,43 @@ export default function BusinessDashboard() {
                            <Loader2 className="h-6 w-6 animate-spin" />
                        </div>
                    ) : staffDetails.length > 0 ? (
-                         staffDetails.map((staff) => (
-                         <div key={staff.id} className="flex items-center justify-between">
+                         staffDetails.map((staffMember) => (
+                         <div key={staffMember.id} className="flex items-center justify-between">
                             <div className="flex items-center gap-4">
                               <Avatar className="hidden h-9 w-9 sm:flex">
-                                  <AvatarFallback>{staff.displayName?.charAt(0)}</AvatarFallback>
+                                  <AvatarFallback>{staffMember.displayName?.charAt(0)}</AvatarFallback>
                               </Avatar>
                                 <div className="grid gap-1">
-                                    <p className="text-sm font-medium leading-none">{staff.displayName}</p>
-                                    <p className="text-sm text-muted-foreground">{(staff as any).role}</p>
+                                    <p className="text-sm font-medium leading-none">{staffMember.displayName}</p>
+                                    <p className="text-sm text-muted-foreground">{(staffMember as any).role}</p>
                                 </div>
                             </div>
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button variant="ghost" size="icon" disabled={isRemovingStaff}>
+                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                        <span className="sr-only">Remove Staff</span>
+                                    </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                    <AlertDialogHeader>
+                                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        This will remove {staffMember.displayName} from your staff and update their employment history. This action cannot be undone.
+                                    </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction
+                                        onClick={() => handleRemoveStaff(staffMember as any)}
+                                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                    >
+                                        {isRemovingStaff ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                                        Remove
+                                    </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
                          </div>
                     ))) : (
                         <div className="text-center text-sm text-muted-foreground py-4">
