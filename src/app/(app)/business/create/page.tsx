@@ -137,7 +137,7 @@ export default function CreateBusinessPage() {
         logoFileInputRef.current.value = "";
       }
 
-      router.push('/settings?tab=business-profile');
+      router.push(`/business/${newBusinessId}/dashboard`);
 
     } catch (error: any) {
       toast({
@@ -353,5 +353,3 @@ export default function CreateBusinessPage() {
     </div>
   );
 }
-
-    
