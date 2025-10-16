@@ -270,52 +270,40 @@ function SettingsPageContent() {
     setLogoToCrop(null); // Close cropper
   };
 
-  const handleLogoUpload = async (businessId: string): Promise<string | null> => {
-    if (!croppedLogoBlob || !storage) return null;
-    
-    try {
-        const logoPath = `business-logos/${businessId}/logo.jpg`;
-        const logoFileRef = storageRef(storage, logoPath);
-        
-        const snapshot = await uploadBytes(logoFileRef, croppedLogoBlob);
-        const downloadURL = await getDownloadURL(snapshot.ref);
-        
-        toast({
-            title: "Logo Uploaded",
-            description: "Your business logo has been uploaded.",
-        });
-        return downloadURL;
-
-    } catch (error: any) {
-        toast({
-            variant: 'destructive',
-            title: 'Logo Upload Failed',
-            description: error.message || 'Could not upload business logo.',
-        });
-        return null;
-    }
-  };
-
   const handleCreateBusiness = async (values: BusinessProfileFormValues) => {
     if (!user || !canCreateBusiness) return;
     
-    setIsUploading(true); // Manages loading state for the whole process
+    let logoUrl: string | null = null;
     
+    if (croppedLogoBlob && storage) {
+        setIsUploading(true);
+        try {
+            const newBusinessDocId = doc(collection(firestore, 'businesses')).id;
+            const logoPath = `business-logos/${newBusinessDocId}/logo.jpg`;
+            const logoFileRef = storageRef(storage, logoPath);
+            const snapshot = await uploadBytes(logoFileRef, croppedLogoBlob);
+            logoUrl = await getDownloadURL(snapshot.ref);
+            toast({
+                title: "Logo Uploaded",
+                description: "Your business logo has been uploaded.",
+            });
+        } catch (error: any) {
+            toast({
+                variant: 'destructive',
+                title: 'Logo Upload Failed',
+                description: error.message || 'Could not upload business logo.',
+            });
+            setIsUploading(false);
+            return; // Stop if logo upload fails
+        } finally {
+            setIsUploading(false);
+        }
+    }
+    
+    const newBusinessDocRef = doc(collection(firestore, 'businesses'));
     const fullAddress = [values.businessAddress1, values.businessAddress2, values.businessCity, values.businessPostalCode].filter(Boolean).join(', ');
 
     try {
-        const newBusinessDocRef = doc(collection(firestore, 'businesses'));
-        let logoUrl: string | null = null;
-        
-        if (croppedLogoBlob) {
-            logoUrl = await handleLogoUpload(newBusinessDocRef.id);
-            if (logoUrl === null) {
-              // Logo upload failed, so we stop the process. The toast is shown in handleLogoUpload.
-              setIsUploading(false);
-              return;
-            }
-        }
-
         await setDoc(newBusinessDocRef, {
             userId: user.uid,
             name: values.businessName,
@@ -343,8 +331,6 @@ function SettingsPageContent() {
             title: 'Error Creating Profile',
             description: error.message || 'Could not create business profile.',
         });
-    } finally {
-        setIsUploading(false); // Ensure loading state is reset
     }
   };
 
@@ -788,11 +774,11 @@ function SettingsPageContent() {
                             </ScrollArea>
                             <DialogFooter className="flex-shrink-0 pt-4">
                                 <DialogClose asChild>
-                                    <Button type="button" variant="secondary" onClick={resetBusinessDialog}>
+                                    <Button type="button" variant="secondary" onClick={resetBusinessDialog} tabIndex={-1}>
                                         Cancel
                                     </Button>
                                 </DialogClose>
-                                <Button type="submit" form="create-business-form" disabled={isCreatingBusiness || isUploading}>
+                                <Button type="submit" form="create-business-form" disabled={isCreatingBusiness || isUploading} tabIndex={-1}>
                                     {(isCreatingBusiness || isUploading) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                     Create Profile
                                 </Button>
