@@ -1,32 +1,32 @@
+
 rules_version = '2';
 
 service firebase.storage {
   match /b/{bucket}/o {
-    
-    // Helper functions
+
+    // Helper functions to improve readability
     function isAuthenticated() {
       return request.auth != null;
     }
-    
+
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
     }
-    
+
+    // Checks if the user owns the business by reading the business document from Firestore
     function isBusinessOwner(businessId) {
-      // Make sure the business document exists before accessing its data.
-      let businessDoc = get(/databases/(default)/documents/businesses/$(businessId));
-      return exists(/databases/(default)/documents/businesses/$(businessId)) && isOwner(businessDoc.data.userId);
+      return isAuthenticated() && get(/databases/(default)/documents/businesses/$(businessId)).data.userId == request.auth.uid;
     }
 
-    // Rules for user profile photos
-    // Allow users to read and write to their own photo path
+    // Allow users to write (upload, update, delete) to their own photo directory.
+    // Anyone can read profile photos.
     match /user-photos/{userId}/{allPaths=**} {
       allow read;
       allow write: if isOwner(userId);
     }
-    
-    // Rules for business logos
-    // Allow business owners to write to their logo path
+
+    // Allow business owners to write to their business logo directory.
+    // Anyone can read business logos.
     match /business-logos/{businessId}/{allPaths=**} {
       allow read;
       allow write: if isBusinessOwner(businessId);
