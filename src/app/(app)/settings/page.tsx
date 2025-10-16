@@ -604,16 +604,16 @@ function SettingsPageContent() {
                 </TooltipProvider>
 
                  <DialogContent className="sm:max-w-md flex flex-col max-h-[90vh]">
-                    <DialogHeader>
+                     <DialogHeader>
                         <DialogTitle>Create Business Profile</DialogTitle>
                         <DialogDescription>
                             Enter the details for your new business profile.
                         </DialogDescription>
                     </DialogHeader>
                     <Form {...form}>
-                        <form id="create-business-form" onSubmit={form.handleSubmit(handleCreateBusiness)} className="flex-1 min-h-0 flex flex-col">
-                            <ScrollArea className="flex-auto -mx-6">
-                                <div className="space-y-4 px-6">
+                        <form id="create-business-form" onSubmit={form.handleSubmit(handleCreateBusiness)} className="space-y-4">
+                            <ScrollArea className="h-96">
+                                <div className="space-y-4 pr-6">
                                     <div className="flex flex-col items-center gap-4 pt-4">
                                         <div className="relative">
                                             <Avatar className="h-24 w-24">
@@ -772,13 +772,13 @@ function SettingsPageContent() {
                                     />
                                 </div>
                             </ScrollArea>
-                            <DialogFooter className="flex-shrink-0 pt-4">
+                            <DialogFooter className="pt-4">
                                 <DialogClose asChild>
-                                    <Button type="button" variant="secondary" onClick={resetBusinessDialog} tabIndex={-1}>
+                                    <Button type="button" variant="secondary" onClick={resetBusinessDialog}>
                                         Cancel
                                     </Button>
                                 </DialogClose>
-                                <Button type="submit" form="create-business-form" disabled={isCreatingBusiness || isUploading} tabIndex={-1}>
+                                <Button type="submit" form="create-business-form" disabled={isCreatingBusiness || isUploading}>
                                     {(isCreatingBusiness || isUploading) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                     Create Profile
                                 </Button>
