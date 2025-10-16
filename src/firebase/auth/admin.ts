@@ -1,4 +1,4 @@
-import { initializeApp, getApps, getApp, App, cert } from "firebase-admin/app";
+import { initializeApp, getApps, App, cert } from "firebase-admin/app";
 
 /**
  * Initializes the Firebase Admin SDK if it hasn't been already.
@@ -17,9 +17,14 @@ export function initializeAdminApp(): App {
     ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY)
     : undefined;
 
-  const app = initializeApp({
-    credential: serviceAccount ? cert(serviceAccount) : undefined,
-  });
-
-  return app;
+  if (serviceAccount) {
+    // For local development with a service account key
+    return initializeApp({
+      credential: cert(serviceAccount),
+    });
+  } else {
+    // For deployed environments (App Hosting), initialize without arguments
+    // to automatically detect credentials.
+    return initializeApp();
+  }
 }
