@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDoc, useMemoFirebase, useUser, useCollection, WithId, errorEmitter, FirestorePermissionError } from "@/firebase";
-import { doc, collection, query, addDoc, serverTimestamp, Timestamp, where, getDocs, limit, updateDoc, arrayUnion, deleteDoc, writeBatch } from "firebase/firestore";
+import { doc, collection, query, addDoc, serverTimestamp, Timestamp, where, getDocs, limit, updateDoc, arrayUnion, deleteDoc, writeBatch, getDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import { Box, Calendar as CalendarIcon, Loader2, PlusCircle, Search, Sparkles, Tag, UserPlus, UserX, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
