@@ -30,6 +30,18 @@ export interface EmploymentRecord {
     endDate?: Timestamp | Date;
 }
 
+export interface BusinessProfile {
+    userId: string;
+    name: string;
+    email?: string;
+    phoneNumber?: string;
+    address?: string;
+    category: 'Dental Clinic' | 'Dental Lab';
+    logoUrl?: string;
+    createdAt: any; // Firestore serverTimestamp
+}
+
+
 export interface StaffMember {
     userId: string;
     businessId: string;
@@ -70,4 +82,5 @@ export interface Appointment {
     
 
     
+
 

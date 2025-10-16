@@ -76,6 +76,7 @@ function SettingsPageContent() {
   const storage = useStorage();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const logoFileInputRef = useRef<HTMLInputElement>(null);
   const searchParams = useSearchParams();
   const action = searchParams.get('action');
 
@@ -92,6 +93,9 @@ function SettingsPageContent() {
   
   const [isBusinessDialogOpen, setIsBusinessDialogOpen] = useState(false);
   const [imageToCrop, setImageToCrop] = useState<string | null>(null);
+  const [logoToCrop, setLogoToCrop] = useState<string | null>(null);
+  const [croppedLogoBlob, setCroppedLogoBlob] = useState<Blob | null>(null);
+  const [croppedLogoPreview, setCroppedLogoPreview] = useState<string | null>(null);
 
 
   const businessesQuery = useMemoFirebase(
@@ -210,6 +214,17 @@ function SettingsPageContent() {
       reader.readAsDataURL(file);
     }
   };
+
+  const handleLogoFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setLogoToCrop(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
   
   const handleImageCropped = async (croppedImageBlob: Blob) => {
     if (!user) return;
@@ -248,19 +263,61 @@ function SettingsPageContent() {
     }
   };
 
+  const handleLogoCropped = (croppedImageBlob: Blob) => {
+    setCroppedLogoBlob(croppedImageBlob);
+    setCroppedLogoPreview(URL.createObjectURL(croppedImageBlob));
+    setLogoToCrop(null); // Close cropper
+  };
+
+  const handleLogoUpload = async (businessId: string): Promise<string | null> => {
+    if (!croppedLogoBlob || !storage) return null;
+
+    setIsUploading(true);
+    try {
+        const logoPath = `business-logos/${businessId}/logo.jpg`;
+        const logoFileRef = storageRef(storage, logoPath);
+        
+        const snapshot = await uploadBytes(logoFileRef, croppedLogoBlob);
+        const downloadURL = await getDownloadURL(snapshot.ref);
+        
+        toast({
+            title: "Logo Uploaded",
+            description: "Your business logo has been uploaded.",
+        });
+        return downloadURL;
+
+    } catch (error: any) {
+        toast({
+            variant: 'destructive',
+            title: 'Logo Upload Failed',
+            description: error.message || 'Could not upload business logo.',
+        });
+        return null;
+    } finally {
+        setIsUploading(false);
+    }
+  };
+
   const handleCreateBusiness = async (values: BusinessProfileFormValues) => {
     if (!user || !canCreateBusiness) return;
     
     const fullAddress = [values.businessAddress1, values.businessAddress2, values.businessCity, values.businessPostalCode].filter(Boolean).join(', ');
 
     try {
-        await addDoc(collection(firestore, 'businesses'), {
+        const newBusinessDocRef = doc(collection(firestore, 'businesses'));
+        let logoUrl: string | null = null;
+        if(croppedLogoBlob) {
+            logoUrl = await handleLogoUpload(newBusinessDocRef.id);
+        }
+
+        await setDoc(newBusinessDocRef, {
             userId: user.uid,
             name: values.businessName,
             address: fullAddress,
             phoneNumber: values.businessPhone,
             email: values.businessEmail,
             category: values.businessCategory,
+            logoUrl: logoUrl,
             createdAt: serverTimestamp(),
         });
         toast({
@@ -268,6 +325,8 @@ function SettingsPageContent() {
             description: `${values.businessName} has been added to your profiles.`,
         });
         form.reset();
+        setCroppedLogoBlob(null);
+        setCroppedLogoPreview(null);
         setIsBusinessDialogOpen(false);
     } catch (error: any) {
         toast({
@@ -291,6 +350,12 @@ function SettingsPageContent() {
     setBankDetails(prev => ({ ...prev, [name]: value }));
   };
 
+  const resetBusinessDialog = () => {
+    form.reset();
+    setCroppedLogoBlob(null);
+    setCroppedLogoPreview(null);
+  };
+
 
   if (!mounted || !user) {
     return (
@@ -310,6 +375,19 @@ function SettingsPageContent() {
             setImageToCrop(null);
             if (fileInputRef.current) fileInputRef.current.value = "";
           }}
+          aspect={1}
+        />
+      )}
+       {logoToCrop && (
+        <ImageCropperDialog
+          image={logoToCrop}
+          onCropComplete={handleLogoCropped}
+          onClose={() => {
+            setLogoToCrop(null);
+            if (logoFileInputRef.current) logoFileInputRef.current.value = "";
+          }}
+          aspect={1}
+          outputWidth={320}
         />
       )}
 
@@ -483,11 +561,15 @@ function SettingsPageContent() {
                     ) : businesses && businesses.length > 0 ? (
                         <div className="space-y-4">
                             {businesses.map((business) => (
-                                <div key={business.id} className="p-4 border rounded-lg">
-                                    <h3 className="font-semibold">{business.name}</h3>
-                                    <p className="text-sm text-muted-foreground">{business.address}</p>
-                                    <p className="text-sm text-muted-foreground">{business.phoneNumber}</p>
-                                    <p className="text-sm text-muted-foreground">{business.email}</p>
+                                <div key={business.id} className="p-4 border rounded-lg flex items-center gap-4">
+                                    <Avatar>
+                                        <AvatarImage src={(business as any).logoUrl} alt={(business as any).name} />
+                                        <AvatarFallback><Building2 className="h-5 w-5" /></AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                        <h3 className="font-semibold">{business.name}</h3>
+                                        <p className="text-sm text-muted-foreground">{business.address}</p>
+                                    </div>
                                 </div>
                             ))}
                         </div>
@@ -499,7 +581,7 @@ function SettingsPageContent() {
                 </CardContent>
             </Card>
 
-            <Dialog open={isBusinessDialogOpen} onOpenChange={(isOpen) => { if (!canCreateBusiness) return; setIsBusinessDialogOpen(isOpen); if (!isOpen) form.reset(); }}>
+            <Dialog open={isBusinessDialogOpen} onOpenChange={(isOpen) => { if (!canCreateBusiness) return; setIsBusinessDialogOpen(isOpen); if (!isOpen) resetBusinessDialog(); }}>
                 <TooltipProvider>
                     <Tooltip>
                         <TooltipTrigger asChild>
@@ -532,6 +614,35 @@ function SettingsPageContent() {
                 </DialogHeader>
                 <Form {...form}>
                   <form onSubmit={form.handleSubmit(handleCreateBusiness)} className="grid gap-4">
+                     <div className="flex flex-col items-center gap-4">
+                        <div className="relative">
+                            <Avatar className="h-24 w-24">
+                                <AvatarImage src={croppedLogoPreview} />
+                                <AvatarFallback>
+                                    <Building2 className="h-10 w-10 text-muted-foreground" />
+                                </AvatarFallback>
+                            </Avatar>
+                            <Button 
+                                size="icon" 
+                                type="button"
+                                className="absolute bottom-0 right-0 rounded-full h-8 w-8"
+                                onClick={() => logoFileInputRef.current?.click()}
+                                disabled={isUploading}
+                            >
+                                {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
+                                <span className="sr-only">Change Logo</span>
+                            </Button>
+                            <Input 
+                                type="file" 
+                                ref={logoFileInputRef}
+                                className="hidden"
+                                accept="image/png, image/jpeg"
+                                onChange={handleLogoFileChange}
+                                disabled={isUploading}
+                            />
+                        </div>
+                        <p className="text-sm text-muted-foreground">Upload a 320x320 logo.</p>
+                     </div>
                     <FormField
                       control={form.control}
                       name="businessName"
@@ -661,12 +772,12 @@ function SettingsPageContent() {
                     />
                     <DialogFooter>
                         <DialogClose asChild>
-                            <Button type="button" variant="secondary" onClick={() => form.reset()}>
+                            <Button type="button" variant="secondary" onClick={resetBusinessDialog}>
                                 Cancel
                             </Button>
                         </DialogClose>
-                        <Button type="submit" disabled={isCreatingBusiness}>
-                            {isCreatingBusiness && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        <Button type="submit" disabled={isCreatingBusiness || isUploading}>
+                            {(isCreatingBusiness || isUploading) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                             Create Profile
                         </Button>
                     </DialogFooter>

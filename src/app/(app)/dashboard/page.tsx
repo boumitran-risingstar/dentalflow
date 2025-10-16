@@ -7,8 +7,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2, Building2, ArrowRight, Briefcase } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { UserProfile } from '@/lib/types';
+import { UserProfile, BusinessProfile } from '@/lib/types';
 import { formatDistanceToNow, format } from 'date-fns';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function Dashboard() {
   const { user } = useUser();
@@ -19,7 +20,7 @@ export default function Dashboard() {
       user ? query(collection(firestore, 'businesses'), where('userId', '==', user.uid)) : null,
     [user, firestore]
   );
-  const { data: businesses, isLoading: isLoadingBusinesses } = useCollection(businessesQuery);
+  const { data: businesses, isLoading: isLoadingBusinesses } = useCollection<BusinessProfile>(businessesQuery);
 
   const userProfileRef = useMemoFirebase(
     () => (user ? doc(firestore, 'users', user.uid) : null),
@@ -63,17 +64,23 @@ export default function Dashboard() {
                             <Card className="h-full flex flex-col transition-all duration-200 group-hover:border-primary group-hover:shadow-md">
                                 <CardHeader>
                                     <div className="flex justify-between items-start">
-                                        <CardTitle>{business.name}</CardTitle>
-                                        <Building2 className="h-5 w-5 text-muted-foreground" />
+                                        <div className="flex items-center gap-4">
+                                            <Avatar>
+                                                <AvatarImage src={business.logoUrl} alt={business.name} />
+                                                <AvatarFallback><Building2 className="h-5 w-5 text-muted-foreground" /></AvatarFallback>
+                                            </Avatar>
+                                            <div>
+                                                <CardTitle>{business.name}</CardTitle>
+                                                <CardDescription>{business.category}</CardDescription>
+                                            </div>
+                                        </div>
+                                        
+                                        <ArrowRight className="h-5 w-5 text-muted-foreground transition-transform duration-200 group-hover:translate-x-1" />
                                     </div>
-                                    <CardDescription>{business.category}</CardDescription>
                                 </CardHeader>
-                                <CardContent className="flex-grow">
+                                <CardContent className="flex-grow pt-2">
                                 <p className="text-sm text-muted-foreground line-clamp-2">{business.address}</p>
                                 </CardContent>
-                                <div className="p-6 pt-0 flex justify-end">
-                                    <ArrowRight className="h-5 w-5 text-muted-foreground transition-transform duration-200 group-hover:translate-x-1" />
-                                </div>
                             </Card>
                         </Link>
                         ))}
@@ -83,7 +90,7 @@ export default function Dashboard() {
                         <Building2 className="h-10 w-10 text-muted-foreground mb-2" />
                         <p className="text-lg font-semibold">No businesses found</p>
                         <p className="text-sm text-muted-foreground">
-                        Create a business profile in the settings to get started.
+                        Create a business profile to get started.
                         </p>
                         <Button variant="link" asChild>
                             <Link href="/settings?action=create-business">Create Business profile</Link>

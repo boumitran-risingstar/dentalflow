@@ -17,12 +17,16 @@ interface ImageCropperDialogProps {
   image: string;
   onCropComplete: (croppedImageBlob: Blob) => void;
   onClose: () => void;
+  aspect?: number;
+  outputWidth?: number;
 }
 
 export default function ImageCropperDialog({
   image,
   onCropComplete,
   onClose,
+  aspect = 1,
+  outputWidth,
 }: ImageCropperDialogProps) {
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
@@ -34,7 +38,7 @@ export default function ImageCropperDialog({
 
   const handleCrop = async () => {
     if (croppedAreaPixels && image) {
-      const croppedImageBlob = await getCroppedImg(image, croppedAreaPixels);
+      const croppedImageBlob = await getCroppedImg(image, croppedAreaPixels, 0, outputWidth);
       onCropComplete(croppedImageBlob);
     }
   };
@@ -43,15 +47,15 @@ export default function ImageCropperDialog({
     <Dialog open={true} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Crop Your Profile Photo</DialogTitle>
+          <DialogTitle>Crop Your Image</DialogTitle>
         </DialogHeader>
         <div className="relative h-80 w-full bg-muted">
           <Cropper
             image={image}
             crop={crop}
             zoom={zoom}
-            aspect={1}
-            cropShape="round"
+            aspect={aspect}
+            cropShape={aspect === 1 ? "round" : "rect"}
             showGrid={false}
             onCropChange={setCrop}
             onZoomChange={setZoom}
