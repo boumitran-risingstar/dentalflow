@@ -32,13 +32,17 @@ export default function ForgotPasswordPage() {
     if (!auth) return;
     setIsLoading(true);
 
+    // This setting tells Firebase to generate a link that will bring the user
+    // to this page to complete the action.
     const actionCodeSettings = {
-        url: `${window.location.origin}/reset-password`,
+        url: `${window.location.origin}/login`, // Redirect here after reset is complete
         handleCodeInApp: true,
     };
 
     try {
-      await sendPasswordResetEmail(auth, email, actionCodeSettings);
+      // The custom link is handled by the email template in Firebase Console.
+      // This function just triggers the email send.
+      await sendPasswordResetEmail(auth, email);
       toast({
         title: 'Password Reset Email Sent',
         description: 'Check your inbox for a link to reset your password. You can close this tab.',
