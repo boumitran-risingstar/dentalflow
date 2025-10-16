@@ -19,7 +19,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { useTheme } from 'next-themes';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, Suspense } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase, useStorage } from '@/firebase';
 import { doc, updateDoc, getDoc, collection, query, where, serverTimestamp, addDoc } from 'firebase/firestore';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
@@ -37,6 +37,7 @@ import { UserProfile, BankDetails } from '@/lib/types';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import ImageCropperDialog from '@/components/image-cropper-dialog';
+import { useSearchParams } from 'next/navigation';
 
 
 const businessProfileSchema = z.object({
@@ -67,8 +68,7 @@ const professions = [
 
 const qualificationsOptions = ["BDS", "MDS", "PhD"];
 
-
-export default function SettingsPage() {
+function SettingsPageContent() {
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const { user } = useUser();
@@ -76,6 +76,7 @@ export default function SettingsPage() {
   const storage = useStorage();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const searchParams = useSearchParams();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -140,6 +141,13 @@ export default function SettingsPage() {
       });
     }
   }, [user, firestore]);
+  
+  useEffect(() => {
+    if(searchParams.get('action') === 'create-business' && canCreateBusiness) {
+        setIsBusinessDialogOpen(true);
+    }
+  }, [searchParams, canCreateBusiness]);
+
 
   const handleProfileSave = async () => {
     if (!user) return;
@@ -694,4 +702,13 @@ export default function SettingsPage() {
       </Tabs>
     </div>
   );
+}
+
+
+export default function SettingsPage() {
+    return (
+        <Suspense fallback={<div className="flex h-full w-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>}>
+            <SettingsPageContent />
+        </Suspense>
+    )
 }

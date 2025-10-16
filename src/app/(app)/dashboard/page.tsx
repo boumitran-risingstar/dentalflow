@@ -86,7 +86,7 @@ export default function Dashboard() {
                         Create a business profile in the settings to get started.
                         </p>
                         <Button variant="link" asChild>
-                            <Link href="/settings">Go to Settings</Link>
+                            <Link href="/settings?action=create-business">Go to Settings</Link>
                         </Button>
                     </div>
                     )}
