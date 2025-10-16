@@ -617,7 +617,7 @@ function SettingsPageContent() {
                     </Tooltip>
                 </TooltipProvider>
 
-                <DialogContent className="sm:max-w-md flex flex-col max-h-[90vh]">
+                 <DialogContent className="sm:max-w-md flex flex-col max-h-[90vh]">
                     <DialogHeader>
                         <DialogTitle>Create Business Profile</DialogTitle>
                         <DialogDescription>
@@ -625,9 +625,9 @@ function SettingsPageContent() {
                         </DialogDescription>
                     </DialogHeader>
                     <Form {...form}>
-                        <form id="create-business-form" onSubmit={form.handleSubmit(handleCreateBusiness)} className="flex-1 min-h-0 flex flex-col gap-4">
-                            <ScrollArea className="flex-auto pr-6 -mr-6">
-                                <div className="space-y-4">
+                        <form id="create-business-form" onSubmit={form.handleSubmit(handleCreateBusiness)} className="flex-1 min-h-0 flex flex-col">
+                            <ScrollArea className="flex-auto -mx-6">
+                                <div className="space-y-4 px-6">
                                     <div className="flex flex-col items-center gap-4 pt-4">
                                         <div className="relative">
                                             <Avatar className="h-24 w-24">
@@ -840,5 +840,3 @@ export default function SettingsPage() {
         </Suspense>
     )
 }
-
-    
