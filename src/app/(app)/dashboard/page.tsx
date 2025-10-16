@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from '@/firebase';
@@ -93,7 +94,7 @@ export default function Dashboard() {
                         Create a business profile to get started.
                         </p>
                         <Button variant="link" asChild>
-                            <Link href="/settings?action=create-business">Create Business profile</Link>
+                            <Link href="/business/create">Create Business profile</Link>
                         </Button>
                     </div>
                     )}
