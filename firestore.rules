@@ -298,7 +298,7 @@ service cloud.firestore {
       }
       allow get: if isSignedIn();
       allow list: if isSignedIn();
-      allow create: if isSignedIn() && getBusiness().data.userId == request.auth.uid;
+      allow create: if isSignedIn();
       allow update: if isExistingBusinessOwner(businessId);
       allow delete: if isExistingBusinessOwner(businessId);
     }

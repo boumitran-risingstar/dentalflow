@@ -196,7 +196,7 @@
           "schema": {
             "$ref": "#/backend/entities/Customer"
           },
-          "description": "Stores customer information for a specific business."
+          "description": "Stores customer information for a specific business. Can be created by any logged in user."
         }
       }
     ],
