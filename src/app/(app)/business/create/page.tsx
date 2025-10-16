@@ -113,10 +113,6 @@ export default function CreateBusinessPage() {
             await updateDoc(newBusinessDocRef, { logoUrl: logoUrl });
           }
 
-          toast({
-            title: "Logo Uploaded",
-            description: "Your business logo has been uploaded.",
-          });
         } catch (error: any) {
           toast({
             variant: 'destructive',
@@ -132,6 +128,14 @@ export default function CreateBusinessPage() {
         title: 'Business Profile Created',
         description: `${values.businessName} has been added to your profiles.`,
       });
+
+      // Reset states
+      form.reset();
+      setCroppedLogoBlob(null);
+      setCroppedLogoPreview(null);
+      if (logoFileInputRef.current) {
+        logoFileInputRef.current.value = "";
+      }
 
       router.push('/settings?tab=business-profile');
 
