@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useDoc, useMemoFirebase, useUser, useCollection, WithId, errorEmitter, FirestorePermissionError, useAuth } from "@/firebase";
 import { doc, collection, query, addDoc, serverTimestamp, Timestamp, where, getDocs, limit, updateDoc, arrayUnion, deleteDoc, writeBatch, getDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
-import { Box, Calendar as CalendarIcon, Loader2, PlusCircle, Search, Sparkles, Tag, UserPlus, UserX, Trash2 } from "lucide-react";
+import { Box, Calendar as CalendarIcon, Loader2, PlusCircle, Search, Sparkles, Tag, UserPlus, UserX, Trash2, Edit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Appointment, StaffMember, UserProfile } from "@/lib/types";
+import { Appointment, StaffMember, UserProfile, Customer } from "@/lib/types";
 import { sendSignInLinkToEmail } from "firebase/auth";
 
 const customerFormSchema = z.object({
@@ -79,6 +79,7 @@ export default function BusinessDashboard() {
     const [staffDetails, setStaffDetails] = useState<WithId<UserProfile>[]>([]);
     const [isLoadingStaffDetails, setIsLoadingStaffDetails] = useState(false);
     const [isRemovingStaff, setIsRemovingStaff] = useState(false);
+    const [editingCustomer, setEditingCustomer] = useState<WithId<Customer> | null>(null);
 
 
     const businessRef = useMemoFirebase(
@@ -91,7 +92,7 @@ export default function BusinessDashboard() {
         () => (firestore ? query(collection(firestore, `businesses/${businessId}/customers`)) : null),
         [firestore, businessId]
     );
-    const { data: customers, isLoading: isLoadingCustomers } = useCollection(customersQuery);
+    const { data: customers, isLoading: isLoadingCustomers } = useCollection<Customer>(customersQuery);
     
     const productsQuery = useMemoFirebase(
         () => (firestore ? query(collection(firestore, `businesses/${businessId}/products`)) : null),
@@ -168,6 +169,23 @@ export default function BusinessDashboard() {
         },
     });
 
+    useEffect(() => {
+        if (editingCustomer) {
+            customerForm.reset({
+                name: editingCustomer.name,
+                email: editingCustomer.email || '',
+                phoneNumber: editingCustomer.phoneNumber || '',
+            });
+            setIsCustomerDialogOpen(true);
+        } else {
+            customerForm.reset({
+                name: '',
+                email: '',
+                phoneNumber: '',
+            });
+        }
+    }, [editingCustomer, customerForm]);
+
     const productForm = useForm<ProductFormValues>({
         resolver: zodResolver(productFormSchema),
         defaultValues: {
@@ -192,11 +210,15 @@ export default function BusinessDashboard() {
         },
     });
 
-    const isCreatingCustomer = customerForm.formState.isSubmitting;
+    const isCustomerFormSubmitting = customerForm.formState.isSubmitting;
     const isCreatingProduct = productForm.formState.isSubmitting;
     const isCreatingAppointment = appointmentForm.formState.isSubmitting;
     const isCreatingStaff = staffForm.formState.isSubmitting;
 
+    const closeCustomerDialog = () => {
+        setIsCustomerDialogOpen(false);
+        setEditingCustomer(null);
+    };
 
     const handleAddCustomer = async (values: CustomerFormValues) => {
         if (!firestore || !user || !auth) return;
@@ -204,7 +226,7 @@ export default function BusinessDashboard() {
         let userExists = false;
         if (values.email) {
             try {
-                const userQuery = query(collection(firestore, 'users'), where('email', '==', values.email));
+                const userQuery = query(collection(firestore, 'users'), where('email', '==', values.email), limit(1));
                 const querySnapshot = await getDocs(userQuery);
                 userExists = !querySnapshot.empty;
             } catch (error) {
@@ -233,9 +255,19 @@ export default function BusinessDashboard() {
                     url: `${window.location.origin}/verify-email`,
                     handleCodeInApp: true,
                 };
-                window.localStorage.setItem('emailForSignIn', values.email);
-                await sendSignInLinkToEmail(auth, values.email, actionCodeSettings);
-                toastDescription += ' An invitation email has been sent to them.';
+                
+                try {
+                    await sendSignInLinkToEmail(auth, values.email, actionCodeSettings);
+                    toastDescription += ' An invitation email has been sent to them.';
+                     window.localStorage.setItem('emailForSignIn', values.email);
+                } catch (emailError: any) {
+                    toastDescription += ' However, the invite email failed to send.';
+                     toast({
+                        variant: 'destructive',
+                        title: 'Email Failed',
+                        description: `Customer added, but could not send invite. Reason: ${emailError.message}`,
+                    });
+                }
             }
     
             toast({
@@ -243,17 +275,80 @@ export default function BusinessDashboard() {
                 description: toastDescription,
             });
     
-            customerForm.reset();
-            setIsCustomerDialogOpen(false);
+            closeCustomerDialog();
         } catch (error: any) {
-            console.error("Error adding customer or sending email:", error);
+            console.error("Error adding customer:", error);
+            const permissionError = new FirestorePermissionError({
+                path: `businesses/${businessId}/customers`,
+                operation: 'create',
+                requestResourceData: values,
+            });
+            errorEmitter.emit('permission-error', permissionError);
             toast({
                 variant: 'destructive',
                 title: 'Error Adding Customer',
-                description: error.message || 'Could not add customer or send invitation.',
+                description: error.message || 'Could not add customer.',
             });
         }
     };
+
+    const handleUpdateCustomer = async (values: CustomerFormValues) => {
+        if (!firestore || !user || !editingCustomer) return;
+        
+        const customerDocRef = doc(firestore, `businesses/${businessId}/customers`, editingCustomer.id);
+
+        try {
+            await updateDoc(customerDocRef, {
+                ...values,
+            });
+            toast({
+                title: 'Customer Updated',
+                description: `${values.name}'s information has been updated.`,
+            });
+            closeCustomerDialog();
+        } catch (error: any) {
+            console.error("Error updating customer:", error);
+             const permissionError = new FirestorePermissionError({
+                path: customerDocRef.path,
+                operation: 'update',
+                requestResourceData: values,
+            });
+            errorEmitter.emit('permission-error', permissionError);
+            toast({
+                variant: 'destructive',
+                title: 'Error Updating Customer',
+                description: error.message || 'Could not update customer.',
+            });
+        }
+    };
+    
+    const handleDeleteCustomer = async (customer: WithId<Customer>) => {
+        if (!firestore || !user) return;
+        
+        const customerDocRef = doc(firestore, `businesses/${businessId}/customers`, customer.id);
+
+        try {
+            await deleteDoc(customerDocRef);
+            toast({
+                title: 'Customer Deleted',
+                description: `${customer.name} has been removed from your customer list.`,
+            });
+        } catch (error: any) {
+            console.error("Error deleting customer:", error);
+            const permissionError = new FirestorePermissionError({
+                path: customerDocRef.path,
+                operation: 'delete',
+            });
+            errorEmitter.emit('permission-error', permissionError);
+            toast({
+                variant: 'destructive',
+                title: 'Error Deleting Customer',
+                description: error.message || 'Could not delete customer.',
+            });
+        }
+    };
+
+    const customerDialogSubmitHandler = editingCustomer ? customerForm.handleSubmit(handleUpdateCustomer) : customerForm.handleSubmit(handleAddCustomer);
     
     const handleAddProduct = async (values: ProductFormValues) => {
         if (!firestore || !user) return;
@@ -517,7 +612,13 @@ export default function BusinessDashboard() {
                           className="pl-8"
                       />
                   </div>
-                   <Dialog open={isCustomerDialogOpen} onOpenChange={setIsCustomerDialogOpen}>
+                   <Dialog open={isCustomerDialogOpen} onOpenChange={(isOpen) => {
+                        if (!isOpen) {
+                            closeCustomerDialog();
+                        } else {
+                            setIsCustomerDialogOpen(true);
+                        }
+                   }}>
                         <DialogTrigger asChild>
                             <Button variant="default">
                                 <UserPlus className="mr-2 h-4 w-4" />
@@ -526,13 +627,13 @@ export default function BusinessDashboard() {
                         </DialogTrigger>
                         <DialogContent>
                             <DialogHeader>
-                                <DialogTitle>Add a New Customer</DialogTitle>
+                                <DialogTitle>{editingCustomer ? 'Edit Customer' : 'Add a New Customer'}</DialogTitle>
                                 <DialogDescription>
-                                    Enter the details of the new customer. If they don&apos;t have an account, we&apos;ll send them an invite.
+                                    {editingCustomer ? "Update the customer's details." : "Enter the details of the new customer. If they don't have an account, we'll send them an invite."}
                                 </DialogDescription>
                             </DialogHeader>
                              <Form {...customerForm}>
-                                <form onSubmit={customerForm.handleSubmit(handleAddCustomer)} className="grid gap-4">
+                                <form onSubmit={customerDialogSubmitHandler} className="grid gap-4">
                                     <FormField
                                         control={customerForm.control}
                                         name="name"
@@ -555,9 +656,11 @@ export default function BusinessDashboard() {
                                                 <FormControl>
                                                     <Input placeholder="john.doe@example.com" {...field} />
                                                 </FormControl>
-                                                <FormDescription>
-                                                    An invitation will be sent if the user doesn&apos;t exist.
-                                                </FormDescription>
+                                                {!editingCustomer && (
+                                                    <FormDescription>
+                                                        An invitation will be sent if the user doesn&apos;t exist.
+                                                    </FormDescription>
+                                                )}
                                                 <FormMessage />
                                             </FormItem>
                                         )}
@@ -577,13 +680,13 @@ export default function BusinessDashboard() {
                                     />
                                     <DialogFooter>
                                         <DialogClose asChild>
-                                            <Button type="button" variant="secondary" onClick={() => customerForm.reset()}>
+                                            <Button type="button" variant="secondary" onClick={closeCustomerDialog}>
                                                 Cancel
                                             </Button>
                                         </DialogClose>
-                                        <Button type="submit" disabled={isCreatingCustomer}>
-                                            {isCreatingCustomer && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                            Add Customer
+                                        <Button type="submit" disabled={isCustomerFormSubmitting}>
+                                            {isCustomerFormSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                            {editingCustomer ? 'Save Changes' : 'Add Customer'}
                                         </Button>
                                     </DialogFooter>
                                 </form>
@@ -603,9 +706,38 @@ export default function BusinessDashboard() {
                                 <Avatar className="h-9 w-9">
                                     <AvatarFallback>{customer.name.charAt(0)}</AvatarFallback>
                                 </Avatar>
-                                <div className="ml-4 space-y-1">
+                                <div className="ml-4 space-y-1 flex-1">
                                     <p className="text-sm font-medium leading-none">{customer.name}</p>
                                     <p className="text-sm text-muted-foreground">{customer.email}</p>
+                                </div>
+                                <div className="flex items-center gap-1">
+                                    <Button variant="ghost" size="icon" onClick={() => setEditingCustomer(customer)}>
+                                        <Edit className="h-4 w-4" />
+                                        <span className="sr-only">Edit</span>
+                                    </Button>
+
+                                    <AlertDialog>
+                                        <AlertDialogTrigger asChild>
+                                            <Button variant="ghost" size="icon">
+                                                <Trash2 className="h-4 w-4 text-destructive" />
+                                                <span className="sr-only">Delete</span>
+                                            </Button>
+                                        </AlertDialogTrigger>
+                                        <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                                <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                                <AlertDialogDescription>
+                                                    This will permanently delete {customer.name} from your customer list. This action cannot be undone.
+                                                </AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                <AlertDialogAction onClick={() => handleDeleteCustomer(customer)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                                                    Delete
+                                                </AlertDialogAction>
+                                            </AlertDialogFooter>
+                                        </AlertDialogContent>
+                                    </AlertDialog>
                                 </div>
                             </div>
                         ))
@@ -1082,3 +1214,4 @@ export default function BusinessDashboard() {
     
 
     
+
