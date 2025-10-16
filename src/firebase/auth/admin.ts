@@ -11,20 +11,25 @@ export function initializeAdminApp(): App {
   }
   
   // When running in a Google Cloud environment (like App Hosting),
-  // the SDK automatically detects the service account credentials.
+  // the SDK automatically detects the service account credentials if no options are passed.
   // For local development, we check for the existence of the credentials environment variable.
-  const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_KEY
-    ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY)
-    : undefined;
+  const serviceAccountKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
 
-  if (serviceAccount) {
-    // For local development with a service account key
-    return initializeApp({
-      credential: cert(serviceAccount),
-    });
+  if (serviceAccountKey) {
+    try {
+      const serviceAccount = JSON.parse(serviceAccountKey);
+      // For local development with a service account key
+      return initializeApp({
+        credential: cert(serviceAccount),
+      });
+    } catch (e) {
+      console.error('Error parsing FIREBASE_SERVICE_ACCOUNT_KEY:', e);
+      // Fallback to default initialization if JSON parsing fails
+      return initializeApp();
+    }
   } else {
     // For deployed environments (App Hosting), initialize without arguments
-    // to automatically detect credentials.
+    // to automatically detect Application Default Credentials.
     return initializeApp();
   }
 }
