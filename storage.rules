@@ -1,28 +1,35 @@
 rules_version = '2';
-
 service firebase.storage {
   match /b/{bucket}/o {
-    // Default rule: Disallow all reads and writes by default
-    match /{allPaths=**} {
-      allow read, write: if false;
+
+    // Helper functions to improve readability and code reuse
+    function isAuthenticated() {
+      return request.auth != null;
     }
 
-    // Rule for user profile photos
-    // Allow public reads for profile pictures.
-    // Allow writes only by the authenticated user in their own directory.
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isBusinessOwner(businessId) {
+      // Ensure the business document exists before trying to access its data
+      return isAuthenticated() && exists(/databases/(default)/documents/businesses/$(businessId)) && get(/databases/(default)/documents/businesses/$(businessId)).data.userId == request.auth.uid;
+    }
+
+    // Rules for user profile photos
+    // Allow public reads for anyone to see profile pictures.
+    // Allow writes only if the user is the owner of that profile.
     match /user-photos/{userId}/{allPaths=**} {
       allow read;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow write: if isOwner(userId);
     }
 
-    // Rule for business logos
-    // Allow public reads for business logos.
-    // Allow writes only by the user who owns the business profile in Firestore.
+    // Rules for business logos
+    // Allow public reads for anyone to see business logos.
+    // Allow writes only if the user is the owner of the business.
     match /business-logos/{businessId}/{allPaths=**} {
       allow read;
-      allow write: if request.auth != null && 
-                   exists(/databases/(default)/documents/businesses/$(businessId)) &&
-                   get(/databases/(default)/documents/businesses/$(businessId)).data.userId == request.auth.uid;
+      allow write: if isBusinessOwner(businessId);
     }
   }
 }
