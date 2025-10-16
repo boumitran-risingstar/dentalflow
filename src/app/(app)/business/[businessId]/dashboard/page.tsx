@@ -28,6 +28,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Appointment, StaffMember, UserProfile, Customer } from "@/lib/types";
 import { inviteCustomer } from "@/app/actions/invite-customer";
 import { sendPasswordResetEmail } from "firebase/auth";
+import { getAuthUserByEmail } from "@/app/actions/get-user";
 
 
 const customerFormSchema = z.object({
@@ -384,28 +385,41 @@ export default function BusinessDashboard() {
     const handleAddStaff = async (values: StaffFormValues) => {
         if (!firestore || !business) return;
         
-        const usersRef = collection(firestore, 'users');
-        const userQuery = query(usersRef, where('email', '==', values.email), limit(1));
-        
         try {
-            const userSnapshot = await getDocs(userQuery);
-
-            if (userSnapshot.empty) {
-                toast({ variant: 'destructive', title: 'User not found', description: `No user with email ${values.email} exists in the system.` });
+            // 1. Check for user via server action (checks Auth)
+            const authUserResult = await getAuthUserByEmail(values.email);
+            if (!authUserResult.success || !authUserResult.user) {
+                 toast({ variant: 'destructive', title: 'User not found', description: `No user with email ${values.email} exists in the system.` });
                 return;
             }
 
-            const staffUser = userSnapshot.docs[0].data() as UserProfile;
-            const staffUserDocRef = userSnapshot.docs[0].ref;
+            // 2. Check if email is verified
+            if (!authUserResult.user.emailVerified) {
+                toast({ variant: 'destructive', title: 'Email Not Verified', description: 'This user must verify their email address before they can be added as staff.' });
+                return;
+            }
 
-            if (staff?.some(s => s.userId === staffUser.uid)) {
-                toast({ variant: 'destructive', title: 'User is already a staff member', description: `${staffUser.displayName} is already on your staff.` });
+            const staffUserId = authUserResult.user.uid;
+
+            // 3. Check if user is already a staff member
+            if (staff?.some(s => s.userId === staffUserId)) {
+                toast({ variant: 'destructive', title: 'Already Staff', description: `${authUserResult.user.displayName} is already on your staff.` });
+                return;
+            }
+
+            // 4. Get the user's Firestore profile to perform the update
+            const userDocRef = doc(firestore, 'users', staffUserId);
+            const userDocSnap = await getDoc(userDocRef);
+            if (!userDocSnap.exists()) {
+                // This case is unlikely if auth user exists, but good for data integrity
+                toast({ variant: 'destructive', title: 'User Profile Missing', description: `A user account exists for ${values.email}, but their profile is not set up.` });
                 return;
             }
             
+            // 5. Proceed with adding staff and updating employment history
             const staffCollectionRef = collection(firestore, `businesses/${businessId}/staff`);
             const newStaffMemberData = {
-                userId: staffUser.uid,
+                userId: staffUserId,
                 businessId: businessId,
                 role: values.role,
                 createdAt: serverTimestamp(),
@@ -420,19 +434,24 @@ export default function BusinessDashboard() {
 
             const batch = writeBatch(firestore);
             batch.set(doc(staffCollectionRef), newStaffMemberData);
-            batch.update(staffUserDocRef, {
+            batch.update(userDocRef, {
                 employmentHistory: arrayUnion(employmentRecord)
             });
             await batch.commit();
 
             toast({
                 title: 'Staff Member Added',
-                description: `${staffUser.displayName} has been added to your staff as a ${values.role}.`,
+                description: `${authUserResult.user.displayName} has been added to your staff as a ${values.role}.`,
             });
             staffForm.reset();
             setIsStaffDialogOpen(false);
             
-        } catch (serverError) {
+        } catch (serverError: any) {
+             toast({
+                variant: 'destructive',
+                title: 'Error Adding Staff',
+                description: serverError.message || 'An unexpected error occurred.',
+            });
              const permissionError = new FirestorePermissionError({
                 path: `businesses/${businessId}/staff or users/${values.email}`,
                 operation: 'write',
@@ -444,6 +463,7 @@ export default function BusinessDashboard() {
             errorEmitter.emit('permission-error', permissionError);
         }
     };
+
 
     const handleRemoveStaff = async (staffMember: WithId<UserProfile> & { staffDocId: string }) => {
         if (!firestore || !user) return;
@@ -1118,7 +1138,7 @@ export default function BusinessDashboard() {
                             <DialogHeader>
                                 <DialogTitle>Add Staff Member</DialogTitle>
                                 <DialogDescription>
-                                    Enter the email of an existing user to add them to your staff.
+                                    Enter the email of an existing, verified user to add them to your staff.
                                 </DialogDescription>
                             </DialogHeader>
                             <Form {...staffForm}>
