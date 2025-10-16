@@ -485,7 +485,7 @@ export default function BusinessDashboard() {
                   </div>
                    <Dialog open={isCustomerDialogOpen} onOpenChange={setIsCustomerDialogOpen}>
                         <DialogTrigger asChild>
-                            <Button variant="outline">
+                            <Button>
                                 <UserPlus className="mr-2 h-4 w-4" />
                                 Add Customer
                             </Button>
@@ -588,7 +588,7 @@ export default function BusinessDashboard() {
                     </div>
                      <Dialog open={isProductDialogOpen} onOpenChange={setIsProductDialogOpen}>
                         <DialogTrigger asChild>
-                            <Button variant="outline" size="sm">
+                            <Button size="sm">
                                 <PlusCircle className="mr-2 h-4 w-4" />
                                 Add New
                             </Button>

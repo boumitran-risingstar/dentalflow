@@ -76,7 +76,7 @@ export default function XRayAnalyzerTool() {
         <div className="flex items-center gap-2">
             <Input id="xray-upload" type="file" accept="image/*" onChange={handleFileChange} className="flex-1"/>
             <label htmlFor="xray-upload">
-                <Button asChild variant="outline">
+                <Button asChild>
                     <span><Upload className="mr-2 h-4 w-4" /> Upload Image</span>
                 </Button>
             </label>

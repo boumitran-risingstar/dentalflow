@@ -448,11 +448,12 @@ export default function SettingsPage() {
                         <TooltipTrigger asChild>
                              <div className="fixed bottom-16 right-16">
                                 <Button 
+                                    size="lg"
                                     onClick={() => canCreateBusiness && setIsBusinessDialogOpen(true)}
-                                    className="h-16 w-16 rounded-full shadow-lg"
+                                    className="rounded-full shadow-lg p-4"
                                     disabled={!canCreateBusiness || isLoadingBusinesses}
                                 >
-                                    <Plus className="h-8 w-8" />
+                                    <Plus className="h-6 w-6" />
                                     <span className="sr-only">Add Business</span>
                                 </Button>
                              </div>
