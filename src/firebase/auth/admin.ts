@@ -1,5 +1,3 @@
-'use server';
-
 import { initializeApp, getApps, getApp, App, cert } from "firebase-admin/app";
 
 /**
