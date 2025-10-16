@@ -49,6 +49,16 @@
             },
             "required": ["businessId", "businessName", "role", "startDate"]
           }
+        },
+        "bankDetails": {
+          "type": "object",
+          "description": "The user's bank account details.",
+          "properties": {
+            "bankName": { "type": "string", "description": "Name of the bank." },
+            "accountHolderName": { "type": "string", "description": "Name of the account holder." },
+            "accountNumber": { "type": "string", "description": "Bank account number." },
+            "ifscCode": { "type": "string", "description": "IFSC code of the bank branch." }
+          }
         }
       },
       "required": ["uid", "email", "displayName", "displayName_lowercase", "createdAt"]

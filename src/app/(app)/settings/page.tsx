@@ -13,7 +13,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { User, Palette, Loader2, Building2, Plus, Camera } from 'lucide-react';
+import { User, Palette, Loader2, Building2, Plus, Camera, Landmark } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,7 +33,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Tooltip, TooltipProvider, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { UserProfile } from '@/lib/types';
+import { UserProfile, BankDetails } from '@/lib/types';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import ImageCropperDialog from '@/components/image-cropper-dialog';
@@ -84,6 +84,7 @@ export default function SettingsPage() {
   const [profession, setProfession] = useState('');
   const [qualifications, setQualifications] = useState<string[]>([]);
   const [dciRegistrationNumber, setDciRegistrationNumber] = useState('');
+  const [bankDetails, setBankDetails] = useState<BankDetails>({});
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   
@@ -129,6 +130,7 @@ export default function SettingsPage() {
           setProfession(data.profession || '');
           setQualifications(data.qualification || []);
           setDciRegistrationNumber(data.dciRegistrationNumber || '');
+          setBankDetails(data.bankDetails || {});
         } else {
             // Fallback to auth data if firestore doc doesn't exist yet
             setName(user.displayName || '');
@@ -152,6 +154,7 @@ export default function SettingsPage() {
         profession: profession,
         qualification: qualifications,
         dciRegistrationNumber: dciRegistrationNumber,
+        bankDetails: bankDetails,
       });
 
       if (user.displayName !== name) {
@@ -260,6 +263,11 @@ export default function SettingsPage() {
             ? prev.filter(q => q !== qualification) 
             : [...prev, qualification]
     );
+  };
+  
+  const handleBankDetailsChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setBankDetails(prev => ({ ...prev, [name]: value }));
   };
 
 
@@ -402,6 +410,34 @@ export default function SettingsPage() {
                 <Input id="dci-number" value={dciRegistrationNumber} onChange={(e) => setDciRegistrationNumber(e.target.value)} disabled={isSaving} />
               </div>
             </CardContent>
+          </Card>
+          <Card>
+              <CardHeader>
+                <CardTitle>Bank Account Details</CardTitle>
+                <CardDescription>
+                    Add your bank details for receiving payments.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid gap-2">
+                  <Label htmlFor="bankName">Bank Name</Label>
+                  <Input id="bankName" name="bankName" value={bankDetails.bankName || ''} onChange={handleBankDetailsChange} disabled={isSaving} />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="accountHolderName">Account Holder's Name</Label>
+                  <Input id="accountHolderName" name="accountHolderName" value={bankDetails.accountHolderName || ''} onChange={handleBankDetailsChange} disabled={isSaving} />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid gap-2">
+                        <Label htmlFor="accountNumber">Account Number</Label>
+                        <Input id="accountNumber" name="accountNumber" value={bankDetails.accountNumber || ''} onChange={handleBankDetailsChange} disabled={isSaving}/>
+                    </div>
+                    <div className="grid gap-2">
+                        <Label htmlFor="ifscCode">IFSC Code</Label>
+                        <Input id="ifscCode" name="ifscCode" value={bankDetails.ifscCode || ''} onChange={handleBankDetailsChange} disabled={isSaving} />
+                    </div>
+                </div>
+              </CardContent>
           </Card>
            <div className="flex justify-start">
               <Button onClick={handleProfileSave} disabled={isSaving}>

@@ -1,5 +1,12 @@
 import { Timestamp } from "firebase/firestore";
 
+export interface BankDetails {
+    bankName?: string;
+    accountHolderName?: string;
+    accountNumber?: string;
+    ifscCode?: string;
+}
+
 export interface UserProfile {
     uid: string;
     email: string;
@@ -11,6 +18,7 @@ export interface UserProfile {
     qualification?: string[];
     dciRegistrationNumber?: string;
     employmentHistory?: EmploymentRecord[];
+    bankDetails?: BankDetails;
     createdAt: any; // Firestore serverTimestamp
 }
 
@@ -62,3 +70,4 @@ export interface Appointment {
     
 
     
+
