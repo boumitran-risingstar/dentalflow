@@ -543,8 +543,8 @@ export default function BusinessDashboard() {
             </p>
         </div>
         
-        <main className="grid flex-1 items-start gap-6 md:grid-cols-2 lg:grid-cols-3">
-          <div className="grid auto-rows-max items-start gap-6 lg:col-span-2">
+        <main className="grid flex-1 items-start gap-6 lg:grid-cols-5">
+          <div className="grid auto-rows-max items-start gap-6 lg:col-span-3">
             <div className="grid gap-6 sm:grid-cols-2">
               <Card>
                   <CardHeader className="pb-2">
@@ -563,7 +563,7 @@ export default function BusinessDashboard() {
                     <CardTitle className="text-4xl">{isLoadingStaff ? <Loader2 className="h-8 w-8 animate-spin" /> : staff?.length || 0}</CardTitle>
                   </CardHeader>
                   <CardContent>
-                     <div className="text-xs text-muted-foreground">
+                     <div className="text-xs text-muted-foreground truncate">
                       {staffDetails.length > 0 ? staffDetails.map(s => s.displayName).join(', ') : 'No staff members yet.'}
                     </div>
                   </CardContent>
@@ -575,7 +575,7 @@ export default function BusinessDashboard() {
                 <CardDescription>Search for existing customers or add new ones.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <div className="relative flex-1">
                       <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                       <Input
@@ -877,7 +877,7 @@ export default function BusinessDashboard() {
                 </CardContent>
             </Card>
           </div>
-          <div className="grid auto-rows-max items-start gap-6 lg:col-span-1">
+          <div className="grid auto-rows-max items-start gap-6 lg:col-span-2">
              <Card>
                 <CardHeader>
                     <CardTitle>Upcoming Appointments</CardTitle>
