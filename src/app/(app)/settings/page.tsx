@@ -143,6 +143,18 @@ export default function SettingsPage() {
 
   const handleProfileSave = async () => {
     if (!user) return;
+
+    // Bank details validation
+    const bankDetailValues = Object.values(bankDetails).filter(v => v);
+    if (bankDetailValues.length > 0 && bankDetailValues.length < 4) {
+        toast({
+            variant: 'destructive',
+            title: 'Incomplete Bank Details',
+            description: 'Please fill out all bank account fields or leave them all empty.',
+        });
+        return;
+    }
+    
     setIsSaving(true);
     try {
       const userDocRef = doc(firestore, 'users', user.uid);
@@ -415,7 +427,7 @@ export default function SettingsPage() {
               <CardHeader>
                 <CardTitle>Bank Account Details</CardTitle>
                 <CardDescription>
-                    Add your bank details for receiving payments.
+                    Add your bank details for receiving payments. All fields are required if one is filled.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
