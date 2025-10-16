@@ -299,13 +299,15 @@ function SettingsPageContent() {
   const handleCreateBusiness = async (values: BusinessProfileFormValues) => {
     if (!user || !canCreateBusiness) return;
     
-    setIsUploading(true);
+    setIsUploading(true); // Manages loading state for the whole process
+    
     const fullAddress = [values.businessAddress1, values.businessAddress2, values.businessCity, values.businessPostalCode].filter(Boolean).join(', ');
 
     try {
         const newBusinessDocRef = doc(collection(firestore, 'businesses'));
         let logoUrl: string | null = null;
-        if(croppedLogoBlob) {
+        
+        if (croppedLogoBlob) {
             logoUrl = await handleLogoUpload(newBusinessDocRef.id);
             if (logoUrl === null) {
               // Logo upload failed, so we stop the process. The toast is shown in handleLogoUpload.
@@ -324,14 +326,17 @@ function SettingsPageContent() {
             logoUrl: logoUrl,
             createdAt: serverTimestamp(),
         });
+
         toast({
             title: 'Business Profile Created',
             description: `${values.businessName} has been added to your profiles.`,
         });
+
         form.reset();
         setCroppedLogoBlob(null);
         setCroppedLogoPreview(null);
         setIsBusinessDialogOpen(false);
+
     } catch (error: any) {
         toast({
             variant: 'destructive',
@@ -339,7 +344,7 @@ function SettingsPageContent() {
             description: error.message || 'Could not create business profile.',
         });
     } finally {
-        setIsUploading(false);
+        setIsUploading(false); // Ensure loading state is reset
     }
   };
 
@@ -612,180 +617,178 @@ function SettingsPageContent() {
                     </Tooltip>
                 </TooltipProvider>
 
-                <DialogContent className="sm:max-w-md flex flex-col">
+                <DialogContent className="sm:max-w-md flex flex-col max-h-[90vh]">
                     <DialogHeader>
                     <DialogTitle>Create Business Profile</DialogTitle>
                     <DialogDescription>
                         Enter the details for your new business profile.
                     </DialogDescription>
                     </DialogHeader>
-                    <ScrollArea className="flex-grow">
-                        <div className="p-1">
-                            <Form {...form}>
-                            <form 
-                                id="create-business-form" 
-                                onSubmit={form.handleSubmit(handleCreateBusiness)} 
-                                className="grid gap-4"
-                            >
-                                <div className="flex flex-col items-center gap-4">
-                                    <div className="relative">
-                                        <Avatar className="h-24 w-24">
-                                            <AvatarImage src={croppedLogoPreview || undefined} />
-                                            <AvatarFallback>
-                                                <Building2 className="h-10 w-10 text-muted-foreground" />
-                                            </AvatarFallback>
-                                        </Avatar>
-                                        <Button 
-                                            size="icon" 
-                                            type="button"
-                                            className="absolute bottom-0 right-0 rounded-full h-8 w-8"
-                                            onClick={() => logoFileInputRef.current?.click()}
-                                            disabled={isUploading}
-                                        >
-                                            {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
-                                            <span className="sr-only">Change Logo</span>
-                                        </Button>
-                                        <Input 
-                                            type="file" 
-                                            ref={logoFileInputRef}
-                                            className="hidden"
-                                            accept="image/png, image/jpeg"
-                                            onChange={handleLogoFileChange}
-                                            disabled={isUploading}
-                                        />
-                                    </div>
-                                    <p className="text-sm text-muted-foreground">Upload a 320x320 logo.</p>
+                    <ScrollArea className="flex-grow pr-6">
+                        <Form {...form}>
+                        <form 
+                            id="create-business-form" 
+                            onSubmit={form.handleSubmit(handleCreateBusiness)} 
+                            className="grid gap-4"
+                        >
+                            <div className="flex flex-col items-center gap-4 pt-4">
+                                <div className="relative">
+                                    <Avatar className="h-24 w-24">
+                                        <AvatarImage src={croppedLogoPreview || undefined} />
+                                        <AvatarFallback>
+                                            <Building2 className="h-10 w-10 text-muted-foreground" />
+                                        </AvatarFallback>
+                                    </Avatar>
+                                    <Button 
+                                        size="icon" 
+                                        type="button"
+                                        className="absolute bottom-0 right-0 rounded-full h-8 w-8"
+                                        onClick={() => logoFileInputRef.current?.click()}
+                                        disabled={isUploading}
+                                    >
+                                        {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
+                                        <span className="sr-only">Change Logo</span>
+                                    </Button>
+                                    <Input 
+                                        type="file" 
+                                        ref={logoFileInputRef}
+                                        className="hidden"
+                                        accept="image/png, image/jpeg"
+                                        onChange={handleLogoFileChange}
+                                        disabled={isUploading}
+                                    />
                                 </div>
-                                <FormField
-                                control={form.control}
-                                name="businessName"
-                                render={({ field }) => (
-                                    <FormItem>
-                                    <FormLabel>Business Name</FormLabel>
-                                    <FormControl>
-                                        <Input {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                    </FormItem>
-                                )}
-                                />
-                                <FormField
-                                control={form.control}
-                                name="businessCategory"
-                                render={({ field }) => (
-                                    <FormItem className="space-y-3">
-                                    <FormLabel>Business Category</FormLabel>
-                                    <FormControl>
-                                        <RadioGroup
-                                        onValueChange={field.onChange}
-                                        defaultValue={field.value}
-                                        className="flex flex-col space-y-1"
-                                        >
-                                        <FormItem className="flex items-center space-x-3 space-y-0">
-                                            <FormControl>
-                                            <RadioGroupItem value="Dental Clinic" />
-                                            </FormControl>
-                                            <FormLabel className="font-normal">
-                                            Dental Clinic
-                                            </FormLabel>
-                                        </FormItem>
-                                        <FormItem className="flex items-center space-x-3 space-y-0">
-                                            <FormControl>
-                                            <RadioGroupItem value="Dental Lab" />
-                                            </FormControl>
-                                            <FormLabel className="font-normal">
-                                            Dental Lab
-                                            </FormLabel>
-                                        </FormItem>
-                                        </RadioGroup>
-                                    </FormControl>
-                                    <FormMessage />
-                                    </FormItem>
-                                )}
-                                />
-                                <FormField
-                                control={form.control}
-                                name="businessAddress1"
-                                render={({ field }) => (
-                                    <FormItem>
-                                    <FormLabel>Address Line 1</FormLabel>
-                                    <FormControl>
-                                        <Input {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                    </FormItem>
-                                )}
-                                />
-                                <FormField
-                                control={form.control}
-                                name="businessAddress2"
-                                render={({ field }) => (
-                                    <FormItem>
-                                    <FormLabel>Address Line 2</FormLabel>
-                                    <FormControl>
-                                        <Input {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                    </FormItem>
-                                )}
-                                />
-                                <div className="grid grid-cols-2 gap-4">
-                                <FormField
-                                    control={form.control}
-                                    name="businessCity"
-                                    render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>City</FormLabel>
+                                <p className="text-sm text-muted-foreground">Upload a 320x320 logo.</p>
+                            </div>
+                            <FormField
+                            control={form.control}
+                            name="businessName"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Business Name</FormLabel>
+                                <FormControl>
+                                    <Input {...field} />
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                            />
+                            <FormField
+                            control={form.control}
+                            name="businessCategory"
+                            render={({ field }) => (
+                                <FormItem className="space-y-3">
+                                <FormLabel>Business Category</FormLabel>
+                                <FormControl>
+                                    <RadioGroup
+                                    onValueChange={field.onChange}
+                                    defaultValue={field.value}
+                                    className="flex flex-col space-y-1"
+                                    >
+                                    <FormItem className="flex items-center space-x-3 space-y-0">
                                         <FormControl>
-                                        <Input {...field} />
+                                        <RadioGroupItem value="Dental Clinic" />
                                         </FormControl>
-                                        <FormMessage />
+                                        <FormLabel className="font-normal">
+                                        Dental Clinic
+                                        </FormLabel>
                                     </FormItem>
-                                    )}
-                                />
-                                <FormField
-                                    control={form.control}
-                                    name="businessPostalCode"
-                                    render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Postal Code</FormLabel>
+                                    <FormItem className="flex items-center space-x-3 space-y-0">
                                         <FormControl>
-                                        <Input {...field} />
+                                        <RadioGroupItem value="Dental Lab" />
                                         </FormControl>
-                                        <FormMessage />
+                                        <FormLabel className="font-normal">
+                                        Dental Lab
+                                        </FormLabel>
                                     </FormItem>
-                                    )}
-                                />
-                                </div>
-                                <FormField
+                                    </RadioGroup>
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                            />
+                            <FormField
+                            control={form.control}
+                            name="businessAddress1"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Address Line 1</FormLabel>
+                                <FormControl>
+                                    <Input {...field} />
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                            />
+                            <FormField
+                            control={form.control}
+                            name="businessAddress2"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Address Line 2</FormLabel>
+                                <FormControl>
+                                    <Input {...field} />
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                            />
+                            <div className="grid grid-cols-2 gap-4">
+                            <FormField
                                 control={form.control}
-                                name="businessPhone"
+                                name="businessCity"
                                 render={({ field }) => (
-                                    <FormItem>
-                                    <FormLabel>Business Phone</FormLabel>
+                                <FormItem>
+                                    <FormLabel>City</FormLabel>
                                     <FormControl>
-                                        <Input type="tel" {...field} />
+                                    <Input {...field} />
                                     </FormControl>
                                     <FormMessage />
-                                    </FormItem>
+                                </FormItem>
                                 )}
-                                />
-                                <FormField
+                            />
+                            <FormField
                                 control={form.control}
-                                name="businessEmail"
+                                name="businessPostalCode"
                                 render={({ field }) => (
-                                    <FormItem>
-                                    <FormLabel>Business Email</FormLabel>
+                                <FormItem>
+                                    <FormLabel>Postal Code</FormLabel>
                                     <FormControl>
-                                        <Input type="email" {...field} />
+                                    <Input {...field} />
                                     </FormControl>
                                     <FormMessage />
-                                    </FormItem>
+                                </FormItem>
                                 )}
-                                />
-                            </form>
-                            </Form>
-                        </div>
+                            />
+                            </div>
+                            <FormField
+                            control={form.control}
+                            name="businessPhone"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Business Phone</FormLabel>
+                                <FormControl>
+                                    <Input type="tel" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                            />
+                            <FormField
+                            control={form.control}
+                            name="businessEmail"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Business Email</FormLabel>
+                                <FormControl>
+                                    <Input type="email" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                            />
+                        </form>
+                        </Form>
                     </ScrollArea>
                     <DialogFooter>
                         <DialogClose asChild>
