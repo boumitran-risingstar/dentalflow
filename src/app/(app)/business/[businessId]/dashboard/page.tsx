@@ -1,7 +1,7 @@
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useDoc, useMemoFirebase, useUser, useCollection, WithId, errorEmitter, FirestorePermissionError } from "@/firebase";
+import { useDoc, useMemoFirebase, useUser, useCollection, WithId, errorEmitter, FirestorePermissionError, useAuth } from "@/firebase";
 import { doc, collection, query, addDoc, serverTimestamp, Timestamp, where, getDocs, limit, updateDoc, arrayUnion, deleteDoc, writeBatch, getDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
 import { Box, Calendar as CalendarIcon, Loader2, PlusCircle, Search, Sparkles, Tag, UserPlus, UserX, Trash2 } from "lucide-react";
@@ -26,6 +26,7 @@ import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Appointment, StaffMember, UserProfile } from "@/lib/types";
+import { sendSignInLinkToEmail } from "firebase/auth";
 
 const customerFormSchema = z.object({
     name: z.string().min(2, { message: "Name must be at least 2 characters." }),
@@ -67,6 +68,7 @@ export default function BusinessDashboard() {
     const params = useParams();
     const businessId = params.businessId as string;
     const { user } = useUser();
+    const auth = useAuth();
     const firestore = useFirestore();
     const { toast } = useToast();
     const [isCustomerDialogOpen, setIsCustomerDialogOpen] = useState(false);
@@ -197,8 +199,25 @@ export default function BusinessDashboard() {
 
 
     const handleAddCustomer = async (values: CustomerFormValues) => {
-        if (!firestore || !user) return;
-
+        if (!firestore || !user || !auth) return;
+    
+        let userExists = false;
+        if (values.email) {
+            try {
+                const userQuery = query(collection(firestore, 'users'), where('email', '==', values.email));
+                const querySnapshot = await getDocs(userQuery);
+                userExists = !querySnapshot.empty;
+            } catch (error) {
+                console.error("Error checking for existing user:", error);
+                toast({
+                    variant: 'destructive',
+                    title: 'Error',
+                    description: 'Could not verify user existence. Please try again.',
+                });
+                return;
+            }
+        }
+    
         try {
             await addDoc(collection(firestore, `businesses/${businessId}/customers`), {
                 ...values,
@@ -206,17 +225,31 @@ export default function BusinessDashboard() {
                 createdAt: serverTimestamp(),
                 createdBy: user.uid,
             });
+    
+            let toastDescription = `${values.name} has been added to your customer list.`;
+    
+            if (values.email && !userExists) {
+                const actionCodeSettings = {
+                    url: `${window.location.origin}/login`,
+                    handleCodeInApp: true,
+                };
+                await sendSignInLinkToEmail(auth, values.email, actionCodeSettings);
+                toastDescription += ' An invitation email has been sent to them.';
+            }
+    
             toast({
                 title: 'Customer Added',
-                description: `${values.name} has been added to your customer list.`,
+                description: toastDescription,
             });
+    
             customerForm.reset();
             setIsCustomerDialogOpen(false);
         } catch (error: any) {
+            console.error("Error adding customer or sending email:", error);
             toast({
                 variant: 'destructive',
                 title: 'Error Adding Customer',
-                description: error.message || 'Could not add customer.',
+                description: error.message || 'Could not add customer or send invitation.',
             });
         }
     };
@@ -485,7 +518,7 @@ export default function BusinessDashboard() {
                   </div>
                    <Dialog open={isCustomerDialogOpen} onOpenChange={setIsCustomerDialogOpen}>
                         <DialogTrigger asChild>
-                            <Button>
+                            <Button variant="default">
                                 <UserPlus className="mr-2 h-4 w-4" />
                                 Add Customer
                             </Button>
@@ -494,7 +527,7 @@ export default function BusinessDashboard() {
                             <DialogHeader>
                                 <DialogTitle>Add a New Customer</DialogTitle>
                                 <DialogDescription>
-                                    Enter the details of the new customer. You can link an existing app user later.
+                                    Enter the details of the new customer. If they don&apos;t have an account, we&apos;ll send them an invite.
                                 </DialogDescription>
                             </DialogHeader>
                              <Form {...customerForm}>
@@ -521,6 +554,9 @@ export default function BusinessDashboard() {
                                                 <FormControl>
                                                     <Input placeholder="john.doe@example.com" {...field} />
                                                 </FormControl>
+                                                <FormDescription>
+                                                    An invitation will be sent if the user doesn&apos;t exist.
+                                                </FormDescription>
                                                 <FormMessage />
                                             </FormItem>
                                         )}
@@ -588,7 +624,7 @@ export default function BusinessDashboard() {
                     </div>
                      <Dialog open={isProductDialogOpen} onOpenChange={setIsProductDialogOpen}>
                         <DialogTrigger asChild>
-                            <Button size="sm">
+                            <Button size="sm" variant="default">
                                 <PlusCircle className="mr-2 h-4 w-4" />
                                 Add New
                             </Button>
@@ -968,7 +1004,7 @@ export default function BusinessDashboard() {
                  <CardContent>
                     <Dialog open={isStaffDialogOpen} onOpenChange={setIsStaffDialogOpen}>
                         <DialogTrigger asChild>
-                             <Button size="sm" className="w-full">
+                             <Button size="sm" className="w-full" variant="default">
                                <PlusCircle className="mr-2" />
                                 Add Staff Member
                             </Button>
