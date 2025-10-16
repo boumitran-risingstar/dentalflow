@@ -26,7 +26,10 @@ import { format } from "date-fns";
 import { Calendar } from "@/components/ui/calendar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Appointment, StaffMember, UserProfile, Customer } from "@/lib/types";
-import { sendSignInLinkToEmail } from "firebase/auth";
+import { sendPasswordResetEmail } from "firebase/auth";
+import { createUser } from "@/firebase/auth/create-user";
+import { setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+
 
 const customerFormSchema = z.object({
     name: z.string().min(2, { message: "Name must be at least 2 characters." }),
@@ -221,76 +224,72 @@ export default function BusinessDashboard() {
     };
 
     const handleAddCustomer = async (values: CustomerFormValues) => {
-        if (!firestore || !user || !auth) return;
-    
-        let userExists = false;
-        if (values.email) {
-            try {
-                const userQuery = query(collection(firestore, 'users'), where('email', '==', values.email), limit(1));
-                const querySnapshot = await getDocs(userQuery);
-                userExists = !querySnapshot.empty;
-            } catch (error) {
-                console.error("Error checking for existing user:", error);
-                toast({
-                    variant: 'destructive',
-                    title: 'Error',
-                    description: 'Could not verify user existence. Please try again.',
-                });
+        if (!firestore || !user || !auth || !values.email) {
+            toast({ variant: 'destructive', title: 'Email required', description: 'An email is required to invite a new user.' });
+            return;
+        }
+
+        try {
+            // Step 1: Check if a user with this email already exists in Firebase Auth
+            const userQuery = query(collection(firestore, 'users'), where('email', '==', values.email), limit(1));
+            const querySnapshot = await getDocs(userQuery);
+            if (!querySnapshot.empty) {
+                toast({ variant: 'destructive', title: 'User already exists', description: 'A user with this email address is already registered.' });
                 return;
             }
-        }
-    
-        try {
+
+            // Step 2: Create the user in Firebase Auth without a password
+            const createdUser = await createUser({ email: values.email, displayName: values.name });
+            if (!createdUser) {
+                throw new Error("Failed to create user account.");
+            }
+
+            // Step 3: Create the user profile in Firestore
+            const userProfileRef = doc(firestore, 'users', createdUser.uid);
+            setDocumentNonBlocking(userProfileRef, {
+                uid: createdUser.uid,
+                email: values.email,
+                displayName: values.name,
+                displayName_lowercase: values.name.toLowerCase(),
+                phoneNumber: values.phoneNumber || '',
+                createdAt: serverTimestamp(),
+            }, { merge: true });
+            
+            // Step 4: Add them to the business's customer list
             await addDoc(collection(firestore, `businesses/${businessId}/customers`), {
                 ...values,
+                userId: createdUser.uid, // Link to the auth user
                 businessId: businessId,
                 createdAt: serverTimestamp(),
                 createdBy: user.uid,
             });
-    
-            let toastDescription = `${values.name} has been added to your customer list.`;
-    
-            if (values.email && !userExists) {
-                const actionCodeSettings = {
-                    url: `${window.location.origin}/verify-email`,
-                    handleCodeInApp: true,
-                };
-                
-                try {
-                    await sendSignInLinkToEmail(auth, values.email, actionCodeSettings);
-                    toastDescription += ' An invitation email has been sent to them.';
-                     window.localStorage.setItem('emailForSignIn', values.email);
-                } catch (emailError: any) {
-                    toastDescription += ' However, the invite email failed to send.';
-                     toast({
-                        variant: 'destructive',
-                        title: 'Email Failed',
-                        description: `Customer added, but could not send invite. Reason: ${emailError.message}`,
-                    });
-                }
-            }
-    
+
+            // Step 5: Send password reset email to have them set their password
+            await sendPasswordResetEmail(auth, values.email);
+
             toast({
-                title: 'Customer Added',
-                description: toastDescription,
+                title: 'Customer Invited',
+                description: `${values.name} has been added and an invitation email to set their password has been sent.`,
             });
-    
+
             closeCustomerDialog();
+
         } catch (error: any) {
-            console.error("Error adding customer:", error);
+            console.error("Error adding and inviting customer:", error);
             const permissionError = new FirestorePermissionError({
-                path: `businesses/${businessId}/customers`,
+                path: `businesses/${businessId}/customers or users`,
                 operation: 'create',
                 requestResourceData: values,
             });
             errorEmitter.emit('permission-error', permissionError);
             toast({
                 variant: 'destructive',
-                title: 'Error Adding Customer',
-                description: error.message || 'Could not add customer.',
+                title: 'Error Inviting Customer',
+                description: error.message || 'Could not invite customer. They may already have an account.',
             });
         }
     };
+
 
     const handleUpdateCustomer = async (values: CustomerFormValues) => {
         if (!firestore || !user || !editingCustomer) return;
@@ -627,9 +626,9 @@ export default function BusinessDashboard() {
                         </DialogTrigger>
                         <DialogContent>
                             <DialogHeader>
-                                <DialogTitle>{editingCustomer ? 'Edit Customer' : 'Add a New Customer'}</DialogTitle>
+                                <DialogTitle>{editingCustomer ? 'Edit Customer' : 'Add & Invite Customer'}</DialogTitle>
                                 <DialogDescription>
-                                    {editingCustomer ? "Update the customer's details." : "Enter the details of the new customer. If they don't have an account, we'll send them an invite."}
+                                    {editingCustomer ? "Update the customer's details." : "Enter the details to invite a new customer. They will receive an email to set their password and log in."}
                                 </DialogDescription>
                             </DialogHeader>
                              <Form {...customerForm}>
@@ -658,7 +657,7 @@ export default function BusinessDashboard() {
                                                 </FormControl>
                                                 {!editingCustomer && (
                                                     <FormDescription>
-                                                        An invitation will be sent if the user doesn&apos;t exist.
+                                                        An invitation to set a password will be sent.
                                                     </FormDescription>
                                                 )}
                                                 <FormMessage />
@@ -686,7 +685,7 @@ export default function BusinessDashboard() {
                                         </DialogClose>
                                         <Button type="submit" disabled={isCustomerFormSubmitting}>
                                             {isCustomerFormSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                                            {editingCustomer ? 'Save Changes' : 'Add Customer'}
+                                            {editingCustomer ? 'Save Changes' : 'Add & Invite'}
                                         </Button>
                                     </DialogFooter>
                                 </form>
@@ -1214,4 +1213,3 @@ export default function BusinessDashboard() {
     
 
     
-
