@@ -5,7 +5,7 @@ import { initializeAdminApp } from '@/firebase/auth/admin';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Building2, Globe, Mail, Phone } from 'lucide-react';
-import { BusinessProfile } from '@/lib/types';
+import { BusinessProfile, BusinessProfileData } from '@/lib/types';
 import { notFound } from 'next/navigation';
 import { WithId } from '@/firebase';
 
@@ -13,7 +13,7 @@ async function getBusinesses() {
   initializeAdminApp();
   const firestore = getAdminFirestore();
   const businessesSnapshot = await firestore.collection('businesses').get();
-  const businesses = businessesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() as BusinessProfile }));
+  const businesses = businessesSnapshot.docs.map(doc => ({ id: doc.id, ...(doc.data() as BusinessProfileData) }));
   return businesses;
 }
 
@@ -40,7 +40,7 @@ async function getBusiness(slug: string): Promise<WithId<BusinessProfile> | null
   }
   
   const doc = querySnapshot.docs[0];
-  return { id: doc.id, ...(doc.data() as BusinessProfile) };
+  return { id: doc.id, ...(doc.data() as BusinessProfileData) };
 }
 
 
@@ -93,3 +93,4 @@ export default async function BusinessPublicPage({ params }: { params: { busines
         </div>
     );
 }
+
