@@ -1,17 +1,17 @@
 
 'use client';
 
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser, useFirestore, useStorage } from '@/firebase';
-import { addDoc, collection, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { addDoc, collection, serverTimestamp, updateDoc, query, where, getDocs } from 'firebase/firestore';
 import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -22,6 +22,9 @@ import Link from 'next/link';
 
 const businessProfileSchema = z.object({
   businessName: z.string().min(2, { message: "Business name must be at least 2 characters." }),
+  businessSlug: z.string()
+    .min(3, { message: "Slug must be at least 3 characters."})
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, { message: "Slug can only contain lowercase letters, numbers, and hyphens, and cannot start or end with a hyphen."}),
   businessCategory: z.enum(["Dental Clinic", "Dental Lab"], { required_error: "You must select a business category." }),
   businessAddress1: z.string().min(1, { message: "Address is required." }),
   businessAddress2: z.string().optional(),
@@ -50,6 +53,7 @@ export default function CreateBusinessPage() {
     resolver: zodResolver(businessProfileSchema),
     defaultValues: {
       businessName: '',
+      businessSlug: '',
       businessAddress1: '',
       businessAddress2: '',
       businessCity: '',
@@ -58,6 +62,20 @@ export default function CreateBusinessPage() {
       businessEmail: '',
     },
   });
+
+  const businessName = form.watch('businessName');
+
+  useEffect(() => {
+    if (businessName) {
+      const slug = businessName
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, '') // remove special characters
+        .trim()
+        .replace(/\s+/g, '-') // replace spaces with hyphens
+        .replace(/-+/g, '-'); // replace multiple hyphens with a single one
+      form.setValue('businessSlug', slug, { shouldValidate: true });
+    }
+  }, [businessName, form]);
 
   const isFormSubmitting = form.formState.isSubmitting;
 
@@ -81,6 +99,19 @@ export default function CreateBusinessPage() {
   const handleCreateBusiness = async (values: BusinessProfileFormValues) => {
     if (!user || !firestore) return;
 
+    // Check for slug uniqueness
+    const businessesRef = collection(firestore, 'businesses');
+    const q = query(businessesRef, where('slug', '==', values.businessSlug));
+    const querySnapshot = await getDocs(q);
+
+    if (!querySnapshot.empty) {
+      form.setError('businessSlug', {
+        type: 'manual',
+        message: 'This slug is already taken. Please choose a different one.',
+      });
+      return;
+    }
+
     const fullAddress = [values.businessAddress1, values.businessAddress2, values.businessCity, values.businessPostalCode].filter(Boolean).join(', ');
 
     try {
@@ -88,6 +119,7 @@ export default function CreateBusinessPage() {
       const newBusinessDocRef = await addDoc(collection(firestore, 'businesses'), {
         userId: user.uid,
         name: values.businessName,
+        slug: values.businessSlug,
         address: fullAddress,
         phoneNumber: values.businessPhone,
         email: values.businessEmail,
@@ -223,6 +255,23 @@ export default function CreateBusinessPage() {
                     <FormControl>
                       <Input {...field} />
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="businessSlug"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Business Slug</FormLabel>
+                    <FormControl>
+                       <Input {...field} />
+                    </FormControl>
+                     <FormDescription>
+                        This will be the unique URL for your public business page.
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}

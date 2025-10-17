@@ -71,6 +71,7 @@
       "properties": {
         "userId": { "type": "string", "description": "The ID of the user who owns this business profile." },
         "name": { "type": "string", "description": "The name of the business." },
+        "slug": { "type": "string", "description": "A unique, URL-friendly identifier for the business's public page." },
         "email": { "type": "string", "format": "email", "description": "The business's email address." },
         "phoneNumber": { "type": "string", "description": "The business's phone number." },
         "address": { "type": "string", "description": "The business's physical address." },
@@ -82,7 +83,7 @@
         },
         "createdAt": { "type": "string", "format": "date-time", "description": "The timestamp when the business profile was created." }
       },
-      "required": ["userId", "name", "category", "createdAt"]
+      "required": ["userId", "name", "slug", "category", "createdAt"]
     },
     "ProductOrService": {
       "$schema": "http://json-schema.org/draft-07/schema#",

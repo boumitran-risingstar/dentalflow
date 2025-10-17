@@ -33,6 +33,7 @@ export interface EmploymentRecord {
 export interface BusinessProfile {
     userId: string;
     name: string;
+    slug: string;
     email?: string;
     phoneNumber?: string;
     address?: string;
@@ -82,5 +83,6 @@ export interface Appointment {
     
 
     
+
 
 
