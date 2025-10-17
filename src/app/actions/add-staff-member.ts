@@ -96,7 +96,7 @@ export async function addStaffMember(input: AddStaffMemberInput): Promise<AddSta
         businessId: businessId,
         businessName: businessName,
         role: staff.role,
-        startDate: FieldValue.serverTimestamp(),
+        startDate: new Date(), // Use new Date() instead of serverTimestamp() for arrayUnion
         endDate: null,
     };
     batch.update(userDocRef, {
@@ -116,5 +116,3 @@ export async function addStaffMember(input: AddStaffMemberInput): Promise<AddSta
     return { success: false, error: error.message || 'An unexpected error occurred on the server.' };
   }
 }
-
-    
