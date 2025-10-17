@@ -31,6 +31,7 @@ export interface EmploymentRecord {
 }
 
 export interface BusinessProfile {
+    id: string;
     userId: string;
     name: string;
     slug: string;
@@ -80,9 +81,3 @@ export interface Appointment {
     createdAt: any; // Firestore serverTimestamp
     createdBy: string;
 }
-    
-
-    
-
-
-

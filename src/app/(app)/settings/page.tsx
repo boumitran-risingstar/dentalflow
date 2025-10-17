@@ -14,7 +14,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { User, Palette, Loader2, Building2, Plus, Camera, Landmark } from 'lucide-react';
+import { User, Palette, Loader2, Building2, Plus, Camera, Landmark, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -27,12 +27,13 @@ import { ref as storageRef, uploadBytes, getDownloadURL } from 'firebase/storage
 import { useToast } from '@/hooks/use-toast';
 import { updateProfile, updateEmail } from 'firebase/auth';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { UserProfile, BankDetails } from '@/lib/types';
+import { UserProfile, BankDetails, BusinessProfile } from '@/lib/types';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import ImageCropperDialog from '@/components/image-cropper-dialog';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { WithId } from '@/firebase';
 
 
 const professions = [
@@ -80,7 +81,7 @@ function SettingsPageContent() {
       user ? query(collection(firestore, 'businesses'), where('userId', '==', user.uid)) : null,
     [user, firestore]
   );
-  const { data: businesses, isLoading: isLoadingBusinesses } = useCollection(businessesQuery);
+  const { data: businesses, isLoading: isLoadingBusinesses } = useCollection<BusinessProfile>(businessesQuery);
   
   const canCreateBusiness = !businesses || businesses.length < 2;
 
@@ -428,16 +429,24 @@ function SettingsPageContent() {
                             </div>
                         ) : businesses && businesses.length > 0 ? (
                             <div className="space-y-4">
-                                {businesses.map((business) => (
-                                    <div key={business.id} className="p-4 border rounded-lg flex items-center gap-4">
-                                        <Avatar>
-                                            <AvatarImage src={(business as any).logoUrl} alt={(business as any).name} />
-                                            <AvatarFallback><Building2 className="h-5 w-5" /></AvatarFallback>
-                                        </Avatar>
-                                        <div>
-                                            <h3 className="font-semibold">{business.name}</h3>
-                                            <p className="text-sm text-muted-foreground">{business.address}</p>
+                                {businesses.map((business: WithId<BusinessProfile>) => (
+                                    <div key={business.id} className="p-4 border rounded-lg flex items-center justify-between gap-4">
+                                        <div className="flex items-center gap-4">
+                                            <Avatar>
+                                                <AvatarImage src={business.logoUrl} alt={business.name} />
+                                                <AvatarFallback><Building2 className="h-5 w-5" /></AvatarFallback>
+                                            </Avatar>
+                                            <div>
+                                                <h3 className="font-semibold">{business.name}</h3>
+                                                <p className="text-sm text-muted-foreground">{business.address}</p>
+                                            </div>
                                         </div>
+                                        <Button variant="outline" size="sm" asChild>
+                                            <Link href={`/${business.slug}`} target="_blank">
+                                                View Public Page
+                                                <ExternalLink className="h-4 w-4 ml-2"/>
+                                            </Link>
+                                        </Button>
                                     </div>
                                 ))}
                             </div>
@@ -493,5 +502,3 @@ export default function SettingsPage() {
         </Suspense>
     )
 }
-
-    
