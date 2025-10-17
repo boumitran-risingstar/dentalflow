@@ -1,31 +1,39 @@
-'use client';
 
-import { useEffect, useState } from 'react';
-import { collection, query, where, getDocs, DocumentData } from 'firebase/firestore';
-import { useFirestore, WithId } from '@/firebase';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { collection, query, where, getDocs } from 'firebase/firestore';
+import { getFirestore as getAdminFirestore } from 'firebase-admin/firestore';
+import { initializeAdminApp } from '@/firebase/auth/admin';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Building2, Globe, Mail, Phone } from 'lucide-react';
 import { BusinessProfile } from '@/lib/types';
 import { notFound } from 'next/navigation';
+import { WithId } from '@/firebase';
 
-// This function is not directly used by the client component but is kept for reference
-// on how static paths would be generated in a full SSG/ISR setup.
-// In a real App Router SSG/ISR scenario, you'd fetch slugs from a database here.
-export async function generateStaticParams() {
-    // In a real app, you'd fetch this from Firestore using the Admin SDK
-    // For now, we'll assume no paths are pre-generated. They will be generated on-demand.
-    return [];
+async function getBusinesses() {
+  initializeAdminApp();
+  const firestore = getAdminFirestore();
+  const businessesSnapshot = await firestore.collection('businesses').get();
+  const businesses = businessesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() as BusinessProfile }));
+  return businesses;
 }
 
-async function getBusiness(slug: string, firestore: any): Promise<WithId<BusinessProfile> | null> {
-  if (!slug || !firestore) {
+export async function generateStaticParams() {
+    const businesses = await getBusinesses();
+    return businesses.map((business) => ({
+        businessSlug: business.slug,
+    }));
+}
+
+async function getBusiness(slug: string): Promise<WithId<BusinessProfile> | null> {
+  if (!slug) {
     return null;
   }
-  const businessesRef = collection(firestore, 'businesses');
-  const q = query(businessesRef, where('slug', '==', slug));
+  initializeAdminApp();
+  const firestore = getAdminFirestore();
+  const businessesRef = firestore.collection('businesses');
+  const q = businessesRef.where('slug', '==', slug);
   
-  const querySnapshot = await getDocs(q);
+  const querySnapshot = await q.get();
   
   if (querySnapshot.empty) {
     return null;
@@ -36,32 +44,10 @@ async function getBusiness(slug: string, firestore: any): Promise<WithId<Busines
 }
 
 
-export default function BusinessPublicPage({ params }: { params: { businessSlug: string } }) {
-    const firestore = useFirestore();
-    const [business, setBusiness] = useState<WithId<BusinessProfile> | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(false);
+export default async function BusinessPublicPage({ params }: { params: { businessSlug: string } }) {
+    const business = await getBusiness(params.businessSlug);
 
-    useEffect(() => {
-        if (params.businessSlug && firestore) {
-            getBusiness(params.businessSlug, firestore)
-                .then(data => {
-                    if (data) {
-                        setBusiness(data);
-                    } else {
-                        setError(true);
-                    }
-                })
-                .catch(() => setError(true))
-                .finally(() => setLoading(false));
-        }
-    }, [params.businessSlug, firestore]);
-
-    if (loading) {
-        return <div className="flex h-screen w-full items-center justify-center">Loading business profile...</div>;
-    }
-    
-    if (error || !business) {
+    if (!business) {
         notFound();
     }
 
