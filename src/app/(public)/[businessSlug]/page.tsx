@@ -45,7 +45,9 @@ async function getBusiness(slug: string): Promise<WithId<BusinessProfile> | null
   return { id: doc.id, ...(doc.data() as BusinessProfileData) };
 }
 
-async function getStaffDetails(businessId: string): Promise<(UserProfile & { role: string })[]> {
+type DetailedStaffMember = UserProfile & { role: StaffMember['role'] };
+
+async function getStaffDetails(businessId: string): Promise<DetailedStaffMember[]> {
     if (!businessId) return [];
     
     initializeAdminApp();
@@ -85,7 +87,7 @@ async function getStaffDetails(businessId: string): Promise<(UserProfile & { rol
             };
         }
         return null;
-    }).filter((s): s is UserProfile & { role: string } => s !== null);
+    }).filter((s): s is DetailedStaffMember => s !== null);
 
     return detailedStaff;
 }
