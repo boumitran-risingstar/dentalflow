@@ -8,7 +8,7 @@ import { BusinessProfile, BusinessProfileData, StaffMember, UserProfile } from '
 import { notFound } from 'next/navigation';
 import { WithId } from '@/firebase';
 
-// Revalidate this page every 60 seconds
+// Revalidate this page every 60 seconds to keep staff list up-to-date
 export const revalidate = 60;
 
 async function getBusinesses() {
@@ -64,17 +64,14 @@ async function getStaffDetails(businessId: string): Promise<(UserProfile & { rol
     }
 
     // 2. Get user profiles for the staff members
-    const usersRef = firestore.collection('users');
-    // Firestore 'in' queries are limited to 30 items. For larger staff lists, this would need pagination.
-    const usersQuery = usersRef.where('uid', 'in', staffUserIds);
-    const usersSnapshot = await usersQuery.get();
-    
-    if (usersSnapshot.empty) {
-        return [];
-    }
+    const userDocRefs = staffUserIds.map(id => firestore.collection('users').doc(id));
+    const userDocs = await firestore.getAll(...userDocRefs);
 
-    const userProfiles = usersSnapshot.docs.reduce((acc, doc) => {
-        acc[doc.data().uid] = doc.data() as UserProfile;
+    const userProfiles = userDocs.reduce((acc, doc) => {
+        if (doc.exists) {
+            const data = doc.data() as UserProfile;
+            acc[data.uid] = data;
+        }
         return acc;
     }, {} as { [key: string]: UserProfile });
 
