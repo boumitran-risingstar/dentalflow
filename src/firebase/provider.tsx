@@ -30,6 +30,8 @@ export interface FirebaseContextState {
   user: User | null;
   isUserLoading: boolean; // True during initial auth check
   userError: Error | null; // Error from auth listener
+  isLoggingOut: boolean;
+  setIsLoggingOut: (isLoggingOut: boolean) => void;
 }
 
 // Return type for useFirebase()
@@ -40,6 +42,8 @@ export interface FirebaseServicesAndUser {
   user: User | null;
   isUserLoading: boolean;
   userError: Error | null;
+  isLoggingOut: boolean;
+  setIsLoggingOut: (isLoggingOut: boolean) => void;
 }
 
 // Return type for useUser() - specific to user auth state
@@ -66,6 +70,7 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
     isUserLoading: true, // Start loading until first auth event
     userError: null,
   });
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // Effect to subscribe to Firebase auth state changes
   useEffect(() => {
@@ -100,8 +105,10 @@ export const FirebaseProvider: React.FC<FirebaseProviderProps> = ({
       user: userAuthState.user,
       isUserLoading: userAuthState.isUserLoading,
       userError: userAuthState.userError,
+      isLoggingOut,
+      setIsLoggingOut
     };
-  }, [firebaseApp, firestore, auth, userAuthState]);
+  }, [firebaseApp, firestore, auth, userAuthState, isLoggingOut]);
 
   return (
     <FirebaseContext.Provider value={contextValue}>
@@ -133,6 +140,8 @@ export const useFirebase = (): FirebaseServicesAndUser => {
     user: context.user,
     isUserLoading: context.isUserLoading,
     userError: context.userError,
+    isLoggingOut: context.isLoggingOut,
+    setIsLoggingOut: context.setIsLoggingOut
   };
 };
 
