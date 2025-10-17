@@ -65,14 +65,16 @@ async function getStaffDetails(businessId: string): Promise<DetailedStaffMember[
         return [];
     }
 
-    // 2. Get user profiles for the staff members
+    // 2. Get user profiles for the staff members using getAll
     const userDocRefs = staffUserIds.map(id => firestore.collection('users').doc(id));
     const userDocs = await firestore.getAll(...userDocRefs);
 
     const userProfiles = userDocs.reduce((acc, doc) => {
         if (doc.exists) {
-            const data = doc.data() as UserProfile;
-            acc[data.uid] = data;
+            // Firestore's .data() on a DocumentSnapshot doesn't include the 'uid' from our type,
+            // so we cast to a version without it and then manually add it.
+            const data = doc.data() as Omit<UserProfile, 'uid'>;
+            acc[doc.id] = { ...data, uid: doc.id };
         }
         return acc;
     }, {} as { [key: string]: UserProfile });
