@@ -43,6 +43,8 @@ export interface BusinessProfile {
     createdAt: any; // Firestore serverTimestamp
 }
 
+export type BusinessProfileData = Omit<BusinessProfile, 'id'>;
+
 
 export interface StaffMember {
     userId: string;
