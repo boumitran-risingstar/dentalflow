@@ -1,3 +1,4 @@
+
 'use server';
 
 import { getAuth, UserRecord } from "firebase-admin/auth";
@@ -39,3 +40,5 @@ export async function getAuthUserByEmail(email: string): Promise<GetUserResult> 
     return { success: false, error: error.message || 'An unexpected error occurred on the server.' };
   }
 }
+
+    
