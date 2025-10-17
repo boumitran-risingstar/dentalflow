@@ -1,5 +1,4 @@
 
-import { collection, query, where, getDocs } from 'firebase/firestore';
 import { getFirestore as getAdminFirestore } from 'firebase-admin/firestore';
 import { initializeAdminApp } from '@/firebase/auth/admin';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,6 +7,13 @@ import { Building2, Globe, Mail, Phone } from 'lucide-react';
 import { BusinessProfile } from '@/lib/types';
 import { notFound } from 'next/navigation';
 import { WithId } from '@/firebase';
+
+// Define the expected props shape for the page component
+interface PageProps {
+    params: {
+        businessSlug: string;
+    };
+}
 
 async function getBusinesses() {
   initializeAdminApp();
@@ -44,7 +50,7 @@ async function getBusiness(slug: string): Promise<WithId<BusinessProfile> | null
 }
 
 
-export default async function BusinessPublicPage({ params }: { params: { businessSlug: string } }) {
+export default async function BusinessPublicPage({ params }: PageProps) {
     const business = await getBusiness(params.businessSlug);
 
     if (!business) {
