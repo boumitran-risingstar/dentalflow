@@ -1,3 +1,4 @@
+
 import { initializeApp, getApps, App, cert } from "firebase-admin/app";
 
 /**
@@ -9,28 +10,35 @@ export function initializeAdminApp(): App {
   if (apps.length > 0) {
     return apps[0];
   }
-  
-  // When running in a Google Cloud environment (like App Hosting),
-  // the SDK automatically detects the service account credentials if no options are passed.
-  // For local development, we check for the existence of the credentials environment variable.
+
   const serviceAccountKey = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
 
   if (serviceAccountKey) {
     try {
-      const serviceAccount = JSON.parse(serviceAccountKey);
-      // For local development with a service account key
+      // The key is often base64 encoded in CI/CD environments. Decode if necessary.
+      const decodedKey = Buffer.from(serviceAccountKey, 'base64').toString('utf-8');
+      const serviceAccount = JSON.parse(decodedKey);
+      
       return initializeApp({
         credential: cert(serviceAccount),
       });
     } catch (e) {
-      console.error('Error parsing FIREBASE_SERVICE_ACCOUNT_KEY:', e);
-      // Fallback to default initialization if JSON parsing fails,
-      // which might work in some environments but will likely fail if key was intended.
-      return initializeApp();
+      // If base64 decoding or parsing fails, try to parse it directly.
+      // This handles cases where the key is a raw JSON string.
+      try {
+        const serviceAccount = JSON.parse(serviceAccountKey);
+        return initializeApp({
+          credential: cert(serviceAccount),
+        });
+      } catch (jsonError) {
+         console.error('Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY as Base64 or direct JSON:', jsonError);
+         // Fallback to default initialization as a last resort.
+         return initializeApp();
+      }
     }
   } else {
-    // For deployed environments (App Hosting), initialize without arguments
-    // to automatically detect Application Default Credentials.
+    // For deployed environments (App Hosting) without the env var,
+    // this will use Application Default Credentials.
     return initializeApp();
   }
 }
