@@ -31,6 +31,7 @@ import { inviteCustomer } from "@/app/actions/invite-customer";
 import { sendPasswordResetEmail } from "firebase/auth";
 import { getAuthUserByEmail } from "@/app/actions/get-user";
 import { addStaffMember } from "@/app/actions/add-staff-member";
+import { removeStaffMember } from "@/app/actions/remove-staff-member";
 
 
 const customerFormSchema = z.object({
@@ -436,37 +437,23 @@ export default function BusinessDashboard() {
         if (!firestore || !user) return;
         
         setIsRemovingStaff(true);
-        const staffDocRef = doc(firestore, `businesses/${businessId}/staff`, staffMember.staffDocId);
-        const userDocRef = doc(firestore, 'users', staffMember.uid);
-
         try {
-            const userDoc = await getDoc(userDocRef);
-            if (!userDoc.exists()) throw new Error("Staff user profile not found.");
-
-            const userData = userDoc.data() as UserProfile;
-            const updatedHistory = userData.employmentHistory?.map(record => {
-                if (record.businessId === businessId && !record.endDate) {
-                    return { ...record, endDate: new Date() };
-                }
-                return record;
-            }) || [];
-            
-            const batch = writeBatch(firestore);
-            batch.delete(staffDocRef);
-            batch.update(userDocRef, { employmentHistory: updatedHistory });
-            await batch.commit();
-
-            toast({
-                title: 'Staff Member Removed',
-                description: `${staffMember.displayName} has been removed from your staff.`,
+            const result = await removeStaffMember({
+                businessId: businessId,
+                staffDocId: staffMember.staffDocId,
+                staffUserId: staffMember.uid
             });
+
+            if (result.success) {
+                toast({
+                    title: 'Staff Member Removed',
+                    description: `${staffMember.displayName} has been removed from your staff.`,
+                });
+            } else {
+                throw new Error(result.error || 'An unknown error occurred.');
+            }
         } catch (error: any) {
             console.error("Error removing staff:", error);
-            const permissionError = new FirestorePermissionError({
-                path: `businesses/${businessId}/staff/${staffMember.staffDocId} or users/${staffMember.uid}`,
-                operation: 'write',
-            });
-            errorEmitter.emit('permission-error', permissionError);
             toast({
                 variant: 'destructive',
                 title: 'Error Removing Staff',
@@ -1176,5 +1163,7 @@ export default function BusinessDashboard() {
 
 
 
+
+    
 
     
